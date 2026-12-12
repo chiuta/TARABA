@@ -7,6 +7,7 @@ pub mod backend;
 pub mod extras;
 pub mod offsite;
 pub mod mail;
+pub mod sftp;
 pub mod monitor;
 pub mod scheduler;
 pub mod terminal;
@@ -262,6 +263,7 @@ pub fn router(state: S) -> Router {
         .route("/api/instances/{id}/files/download", get(apps::files_download))
         .route("/api/instances/{id}/backup", post(extras::backup))
         .route("/api/instances/{id}/backups", get(extras::backups_list))
+        .route("/api/admin/sftp", post(sftp::set).get(sftp::get).delete(sftp::clear))
         .route("/api/admin/offsite", post(offsite::set).get(offsite::get).delete(offsite::clear))
         .route("/api/instances/{id}/terminal", get(terminal::terminal))
         .route("/api/admin/users", post(admin::user_create).get(admin::user_list))

@@ -85,7 +85,7 @@ pub fn object_url(o: &Offsite, name: &str) -> String {
 
 /// Copy a finished backup off the machine. Err = readable message (no secrets).
 pub async fn upload(s: &S, file_name: &str) -> Result<(), String> {
-    let Some(o) = load(s) else { return Ok(()) };
+    let Some(o) = load(s) else { return crate::sftp::upload(s, file_name).await };
     if !file_name.chars().all(|c| c.is_ascii_alphanumeric() || "-._".contains(c)) { return Err("bad file name".into()); }
     let path = s.cfg.data_dir.join("backups").join(file_name);
     let cfg = curl_config(&o, &object_url(&o, file_name), &path.to_string_lossy());
@@ -93,7 +93,7 @@ pub async fn upload(s: &S, file_name: &str) -> Result<(), String> {
         .spawn().map_err(|e| e.to_string())?;
     ch.stdin.take().unwrap().write_all(cfg.as_bytes()).await.map_err(|e| e.to_string())?;
     let out = ch.wait_with_output().await.map_err(|e| e.to_string())?;
-    if out.status.success() { Ok(()) } else {
+    if out.status.success() { crate::sftp::upload(s, file_name).await } else {
         let m = String::from_utf8_lossy(&out.stderr).replace(&o.secret_key, "***");
         Err(format!("offsite upload failed: {}", m.trim().chars().take(200).collect::<String>()))
     }

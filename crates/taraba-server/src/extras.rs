@@ -58,7 +58,7 @@ pub async fn backup(State(s): State<S>, h: HeaderMap, Path(id): Path<i64>) -> R 
     let u = authed(&s, &h)?;
     let i = get_inst(&s, u.id, id)?;
     let fname = make_backup(&s, &i.name).await.map_err(be)?;
-    let off = crate::offsite::load(&s).is_some();
+    let off = crate::offsite::load(&s).is_some() || crate::sftp::load(&s).is_some();
     let up = if off { crate::offsite::upload(&s, &fname).await.err() } else { None };
     Ok(Json(json!({ "file": fname, "offsite": if !off { "off" } else if up.is_none() { "ok" } else { "failed" }, "offsite_error": up })))
 }
