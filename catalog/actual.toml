@@ -1,0 +1,17 @@
+id = "actual"
+name = "Actual Budget"
+category = "finance"
+description = "Local-first personal finance and budgeting app."
+upstream = "https://actualbudget.org"
+license = "MIT"
+slots = 1
+
+[container]
+image = "docker.io/actualbudget/actual-server:latest"
+port = 5006
+volumes = ["/data"]
+memory_mb = 256
+cpu_milli = 250
+
+[yunohost]
+app_id = "actual"

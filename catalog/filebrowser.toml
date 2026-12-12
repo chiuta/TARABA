@@ -1,0 +1,17 @@
+id = "filebrowser"
+name = "File Browser"
+category = "files"
+description = "Web file manager with users, sharing and editing."
+upstream = "https://filebrowser.org"
+license = "Apache-2.0"
+slots = 1
+
+[container]
+image = "docker.io/filebrowser/filebrowser:latest"
+port = 80
+volumes = ["/srv", "/database"]
+memory_mb = 128
+cpu_milli = 250
+
+[yunohost]
+app_id = "filebrowser"

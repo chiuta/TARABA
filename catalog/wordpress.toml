@@ -1,0 +1,35 @@
+id = "wordpress"
+name = "WordPress"
+category = "cms"
+description = "The widely used blog and website platform."
+upstream = "https://wordpress.org"
+license = "GPL-2.0"
+slots = 2
+generate = ["DB_PASSWORD"]
+
+[container]
+image = "docker.io/library/wordpress:apache"
+port = 80
+volumes = ["/var/www/html"]
+memory_mb = 512
+cpu_milli = 750
+[container.env]
+WORDPRESS_DB_HOST = "${host:db}"
+WORDPRESS_DB_USER = "wordpress"
+WORDPRESS_DB_PASSWORD = "${secret:DB_PASSWORD}"
+WORDPRESS_DB_NAME = "wordpress"
+
+[[services]]
+name = "db"
+image = "docker.io/library/mariadb:11"
+port = 3306
+volumes = ["/var/lib/mysql"]
+memory_mb = 384
+[services.env]
+MARIADB_DATABASE = "wordpress"
+MARIADB_USER = "wordpress"
+MARIADB_PASSWORD = "${secret:DB_PASSWORD}"
+MARIADB_RANDOM_ROOT_PASSWORD = "yes"
+
+[yunohost]
+app_id = "wordpress"

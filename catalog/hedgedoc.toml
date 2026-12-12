@@ -1,0 +1,35 @@
+id = "hedgedoc"
+name = "HedgeDoc"
+category = "productivity"
+description = "Real-time collaborative markdown notes."
+upstream = "https://hedgedoc.org"
+license = "AGPL-3.0"
+slots = 2
+generate = ["DB_PASSWORD", "SESSION_SECRET"]
+
+[container]
+image = "quay.io/hedgedoc/hedgedoc:1.10.3"
+port = 3000
+volumes = ["/hedgedoc/public/uploads"]
+memory_mb = 384
+cpu_milli = 500
+[container.env]
+CMD_DB_URL = "postgres://hedgedoc:${secret:DB_PASSWORD}@${host:db}:5432/hedgedoc"
+CMD_DOMAIN = "${public_host}"
+CMD_PROTOCOL_USESSL = "true"
+CMD_URL_ADDPORT = "false"
+CMD_SESSION_SECRET = "${secret:SESSION_SECRET}"
+
+[[services]]
+name = "db"
+image = "docker.io/library/postgres:16-alpine"
+port = 5432
+volumes = ["/var/lib/postgresql/data"]
+memory_mb = 256
+[services.env]
+POSTGRES_USER = "hedgedoc"
+POSTGRES_PASSWORD = "${secret:DB_PASSWORD}"
+POSTGRES_DB = "hedgedoc"
+
+[yunohost]
+app_id = "hedgedoc"

@@ -1,0 +1,17 @@
+id = "openproject"
+name = "OpenProject"
+category = "productivity"
+description = "Project management with Gantt charts and boards (all-in-one image)."
+upstream = "https://www.openproject.org"
+license = "GPL-3.0"
+slots = 3
+
+[container]
+image = "docker.io/openproject/openproject:15"
+port = 8080
+volumes = ["/var/openproject/pgdata", "/var/openproject/assets"]
+memory_mb = 4096
+cpu_milli = 2000
+
+[yunohost]
+app_id = "openproject"

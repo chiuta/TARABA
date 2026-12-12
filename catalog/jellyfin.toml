@@ -1,0 +1,17 @@
+id = "jellyfin"
+name = "Jellyfin"
+category = "media"
+description = "Free software media server for video, music and photos."
+upstream = "https://jellyfin.org"
+license = "GPL-2.0"
+slots = 2
+
+[container]
+image = "docker.io/jellyfin/jellyfin:latest"
+port = 8096
+volumes = ["/config", "/media"]
+memory_mb = 1536
+cpu_milli = 2000
+
+[yunohost]
+app_id = "jellyfin"

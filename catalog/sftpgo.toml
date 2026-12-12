@@ -1,0 +1,14 @@
+id = "sftpgo"
+name = "SFTPGo"
+category = "files"
+description = "SFTP, FTP/S, WebDAV and HTTP file server with web admin."
+upstream = "https://sftpgo.com"
+license = "AGPL-3.0"
+slots = 1
+
+[container]
+image = "ghcr.io/drakkan/sftpgo:latest"
+port = 8080
+volumes = ["/var/lib/sftpgo"]
+memory_mb = 256
+cpu_milli = 500

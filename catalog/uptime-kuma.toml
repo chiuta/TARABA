@@ -1,0 +1,17 @@
+id = "uptime-kuma"
+name = "Uptime Kuma"
+category = "monitoring"
+description = "Self-hosted uptime monitor with notifications."
+upstream = "https://uptime.kuma.pet"
+license = "MIT"
+slots = 1
+
+[container]
+image = "docker.io/louislam/uptime-kuma:1"
+port = 3001
+volumes = ["/app/data"]
+memory_mb = 256
+cpu_milli = 250
+
+[yunohost]
+app_id = "uptime-kuma"

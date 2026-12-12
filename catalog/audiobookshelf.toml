@@ -1,0 +1,17 @@
+id = "audiobookshelf"
+name = "Audiobookshelf"
+category = "media"
+description = "Audiobook and podcast server with mobile apps."
+upstream = "https://www.audiobookshelf.org"
+license = "GPL-3.0"
+slots = 1
+
+[container]
+image = "ghcr.io/advplyr/audiobookshelf:latest"
+port = 80
+volumes = ["/config", "/metadata", "/audiobooks"]
+memory_mb = 384
+cpu_milli = 500
+
+[yunohost]
+app_id = "audiobookshelf"

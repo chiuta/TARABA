@@ -1,0 +1,62 @@
+# Verifică față de docker-compose.yml din documentația Immich înainte de a-l folosi în producție:
+# Immich cere o versiune anume de PostgreSQL cu extensia vectorchord și se actualizează des.
+id = "immich"
+name = "Immich"
+category = "photos"
+description = "Self-hosted photo and video backup with mobile apps."
+upstream = "https://immich.app"
+license = "AGPL-3.0"
+slots = 3
+versions = ["release", "v1.128.0"]
+generate = ["DB_PASSWORD"]
+
+[container]
+image = "ghcr.io/immich-app/immich-server:release"
+port = 2283
+volumes = ["/usr/src/app/upload"]
+memory_mb = 1536
+cpu_milli = 1500
+[container.env]
+DB_HOSTNAME = "${host:database}"
+DB_USERNAME = "immich"
+DB_PASSWORD = "${secret:DB_PASSWORD}"
+DB_DATABASE_NAME = "immich"
+REDIS_HOSTNAME = "${host:redis}"
+IMMICH_MACHINE_LEARNING_ENABLED = "false"
+
+[[services]]
+name = "database"
+image = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvector0.8.1"
+port = 5432
+volumes = ["/var/lib/postgresql/data"]
+memory_mb = 512
+[services.env]
+POSTGRES_USER = "immich"
+POSTGRES_PASSWORD = "${secret:DB_PASSWORD}"
+POSTGRES_DB = "immich"
+POSTGRES_INITDB_ARGS = "--data-checksums"
+
+[[services]]
+name = "redis"
+image = "docker.io/valkey/valkey:8-bookworm"
+port = 6379
+memory_mb = 128
+
+[[variants]]
+id = "ml"
+name = "Cu învățare automată (căutare inteligentă, fețe)"
+slots = 4
+[variants.env]
+IMMICH_MACHINE_LEARNING_ENABLED = "true"
+IMMICH_MACHINE_LEARNING_URL = "http://${host:machine-learning}:3003"
+
+[[variants.services]]
+name = "machine-learning"
+image = "ghcr.io/immich-app/immich-machine-learning:release"
+port = 3003
+volumes = ["/cache"]
+memory_mb = 2048
+cpu_milli = 1000
+
+[yunohost]
+app_id = "immich"

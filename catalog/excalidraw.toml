@@ -1,0 +1,14 @@
+id = "excalidraw"
+name = "Excalidraw"
+category = "productivity"
+description = "Collaborative virtual whiteboard with hand-drawn look."
+upstream = "https://excalidraw.com"
+license = "MIT"
+slots = 1
+
+[container]
+image = "docker.io/excalidraw/excalidraw:latest"
+port = 80
+volumes = []
+memory_mb = 64
+cpu_milli = 100

@@ -1,0 +1,42 @@
+# Fixture pentru teste: o aplicație cu variante și versiuni (nu face parte din catalog).
+id = "demo-ml"
+name = "Demo"
+category = "test"
+description = "Fixture cu variantă și versiuni."
+license = "MIT"
+slots = 3
+versions = ["stable", "1.27", "1.28"]
+generate = ["DB_PASSWORD"]
+
+[container]
+image = "docker.io/library/nginx:stable"
+port = 80
+volumes = ["/usr/share/nginx/html"]
+memory_mb = 512
+cpu_milli = 500
+[container.env]
+DB_HOST = "${host:db}"
+DB_PASSWORD = "${secret:DB_PASSWORD}"
+SITE = "${public_url}"
+
+[[services]]
+name = "db"
+image = "docker.io/library/redis:7-alpine"
+port = 6379
+volumes = ["/data"]
+
+[[variants]]
+id = "ml"
+name = "Cu învățare automată"
+slots = 4
+memory_mb = 3072
+
+[[variants.services]]
+name = "worker"
+image = "docker.io/library/busybox:stable"
+
+[[actions]]
+id = "ping"
+label = "Ping Redis"
+cmd = ["redis-cli", "ping"]
+service = "db"

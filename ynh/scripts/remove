@@ -1,0 +1,6 @@
+#!/bin/bash
+source _common.sh
+source /usr/share/yunohost/helpers
+yunohost service remove "$app"
+ynh_config_remove_systemd
+ynh_config_remove_nginx

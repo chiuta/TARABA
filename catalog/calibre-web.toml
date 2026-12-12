@@ -1,0 +1,17 @@
+id = "calibre-web"
+name = "Calibre-Web"
+category = "media"
+description = "Web reader and library for a Calibre e-book collection."
+upstream = "https://github.com/janeczku/calibre-web"
+license = "GPL-3.0"
+slots = 1
+
+[container]
+image = "lscr.io/linuxserver/calibre-web:latest"
+port = 8083
+volumes = ["/config", "/books"]
+memory_mb = 256
+cpu_milli = 500
+
+[yunohost]
+app_id = "calibreweb"

@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/taraba-core", "crates/taraba-server", "crates/taraba-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Alexio <alexio@trom.tf>"]

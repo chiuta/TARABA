@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg">
+<meta name="theme-color" content="#14181f"><title>TARABA</title>
+<style>
+:root{color-scheme:dark;--bg:#14181f;--card:#1d232d;--fg:#e9edf3;--mut:#93a0b3;--acc:#e8a33d;--bad:#e0594a}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem;position:sticky;top:0;background:var(--bg);border-bottom:1px solid #2a3240}
+header h1{font-size:1.1rem;margin:0;flex:1;letter-spacing:.12em}
+main{max-width:960px;margin:auto;padding:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}
+.card{background:var(--card);border-radius:12px;padding:.9rem;display:flex;flex-direction:column;gap:.5rem}
+.card h3{margin:0}.mut{color:var(--mut);font-size:.88rem}
+button,input,select{font:inherit;border-radius:8px;border:1px solid #38425280;background:#262e3a;color:var(--fg);padding:.55rem .8rem;min-height:44px}
+button{cursor:pointer}button.p{background:var(--acc);color:#1b1305;border:0;font-weight:600}button.d{color:var(--bad)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.bar{height:8px;background:#2a3240;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+nav{display:flex;gap:.4rem;margin:.2rem 0 1rem}nav button.on{background:var(--acc);color:#1b1305}
+pre{background:#0e1218;padding:.7rem;border-radius:8px;overflow:auto;max-height:50vh;font-size:.8rem}
+#err{color:var(--bad);min-height:1.2em}
+</style></head><body>
+<header><h1>TARABA</h1><span id="slots" class="mut"></span><button id="out" hidden>Ieșire</button></header>
+<main id="m"></main>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let tok=localStorage.getItem('t'),tab='apps';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,o={}){
+  const r=await fetch('/api'+p,{method:o.method||'GET',headers:{'content-type':'application/json',...(tok?{authorization:'Bearer '+tok}:{}),...(o.method==='POST'?{'idempotency-key':crypto.randomUUID()}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&tok&&!p.startsWith('/auth/login')){tok=null;localStorage.removeItem('t');render();}
+  if(!r.ok)throw new Error(j.error||r.statusText);return j;
+}
+function loginView(){
+  $('#m').innerHTML=`<div class="card" style="max-width:380px;margin:2rem auto"><h3>Autentificare</h3>
+  <input id="n" placeholder="utilizator" autocomplete="username"><input id="p" type="password" placeholder="parolă (min. 10)" autocomplete="current-password">
+  <input id="c" inputmode="numeric" placeholder="cod 2FA (dacă e activ)"><div id="err"></div>
+  <div class="row"><button class="p" id="li">Intră</button><button id="rg">Creează cont</button></div></div>`;
+  const get=()=>({name:$('#n').value,password:$('#p').value,totp:$('#c').value||undefined});
+  $('#li').onclick=async()=>{try{tok=(await api('/auth/login',{method:'POST',body:get()})).token;localStorage.setItem('t',tok);render();}catch(e){$('#err').textContent=e.message}};
+  $('#rg').onclick=async()=>{try{await api('/auth/register',{method:'POST',body:get()});$('#err').textContent='Cont creat — intră.'}catch(e){$('#err').textContent=e.message}};
+}
+async function appsView(){
+  const [cat,ins,sys]=await Promise.all([api('/catalog'),api('/instances'),api('/system')]);
+  $('#slots').textContent=`${sys.slots_used}/${sys.slots_total} sloturi`;
+  const have=new Set(ins.map(i=>i.app));
+  $('#m').innerHTML=`<nav><button class="on">Aplicații</button><button id="t2">Securitate</button></nav>
+  <h2>Instalate</h2><div class="grid">${ins.map(i=>`<div class="card"><h3>${esc(i.app)}</h3>
+   <div class="mut">${esc(i.status)} · boost ${i.boost}${i.version?' · '+esc(i.version):''}${i.variant?' · '+esc(i.variant):''}</div>
+   <div class="mut">Rețea privată: <code>${esc(i.internal)}</code> · stocare comună: <code>/storage</code></div><a href="${esc(i.url)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(i.url)}</a>
+   <div class="row"><button data-a="start" data-i="${i.id}">Start</button><button data-a="stop" data-i="${i.id}">Stop</button><button data-a="restart" data-i="${i.id}">Repornește</button>
+   <button data-a="logs" data-i="${i.id}">Jurnal</button><button data-a="backup" data-i="${i.id}">Backup</button>
+   <button data-a="boost" data-i="${i.id}">Boost</button><button data-a="ver" data-i="${i.id}" data-app="${esc(i.app)}">Versiune</button>
+   <button data-a="sched" data-i="${i.id}">Backup automat</button><button data-a="upd" data-i="${i.id}">Actualizează</button><button data-a="auto" data-i="${i.id}" data-on="${i.update&&i.update.auto?1:0}">Auto-update: ${i.update&&i.update.auto?'da':'nu'}</button><button data-a="exec" data-i="${i.id}">Consolă</button><button data-a="term" data-i="${i.id}">Terminal</button><button data-a="stats" data-i="${i.id}">Resurse</button><button data-a="acts" data-i="${i.id}">Acțiuni</button><button data-a="${i.status==='frozen'?'unfreeze':'freeze'}" data-i="${i.id}">${i.status==='frozen'?'Dezghează':'Îngheață'}</button>
+   <button data-a="dom" data-i="${i.id}">Domenii</button><button data-a="rest" data-i="${i.id}">Restaurează</button><button class="d" data-a="del" data-i="${i.id}">Șterge</button></div></div>`).join('')||'<p class="mut">Nimic instalat încă.</p>'}</div>
+  <h2>Linkuri externe</h2><div id="ext" class="grid"></div><div class="row"><input id="el-n" placeholder="nume"><input id="el-u" placeholder="https://…"><button id="el-go">Adaugă link</button></div>
+  <h2>Catalog</h2><div class="grid">${cat.map(a=>`<div class="card"><h3>${esc(a.name)}</h3><div class="mut">${esc(a.category)} · ${a.slots} sloturi · ${esc(a.license)}</div>
+   <div>${esc(a.description)}</div>
+   ${(a.variants||[]).length?`<select data-var="${esc(a.id)}"><option value="">Standard (${a.slots} sloturi)</option>${a.variants.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} (${v.slots} sloturi)</option>`).join('')}</select>`:''}
+   ${(a.versions||[]).length?`<select data-ver="${esc(a.id)}"><option value="">Versiune implicită</option>${a.versions.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:''}
+   <button class="p" data-inst="${esc(a.id)}" ${have.has(a.id)?'disabled':''}>Instalează</button></div>`).join('')}</div>
+  <h2>Aplicație proprie (o imagine)</h2><div class="card" style="max-width:520px">
+   <input id="ca-id" placeholder="id (litere mici, cifre, -)"><input id="ca-name" placeholder="nume"><input id="ca-img" placeholder="imagine, ex. ghcr.io/eu/app:1">
+   <input id="ca-port" inputmode="numeric" placeholder="port intern"><input id="ca-vol" placeholder="volume, separate prin virgulă: /data,/config">
+   <button class="p" id="ca-go">Adaugă în catalogul meu</button></div>
+  <pre id="out2" hidden></pre><div id="err"></div>`;
+  $('#t2').onclick=()=>{tab='sec';render()};
+  document.querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{const id=b.dataset.inst;
+    const variant=(document.querySelector('[data-var="'+id+'"]')||{}).value||'',version=(document.querySelector('[data-ver="'+id+'"]')||{}).value||'';
+    run(()=>api('/instances',{method:'POST',body:{app:id,variant,version}}));});
+  const extList=async()=>{const l=await api('/external');const box=$('#ext');box.textContent='';
+    for(const x of l){const d=document.createElement('div');d.className='card';const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=x.name;a.style.color='var(--acc)';
+      const b=document.createElement('button');b.textContent='Șterge';b.className='d';b.onclick=()=>run(async()=>{await api('/external/'+x.id,{method:'DELETE'});await extList();},true);d.append(a,b);box.appendChild(d);}};
+  extList().catch(()=>{});
+  $('#el-go').onclick=()=>run(async()=>{await api('/external',{method:'POST',body:{name:$('#el-n').value,url:$('#el-u').value}});$('#el-n').value=$('#el-u').value='';await extList();},true);
+  $('#ca-go').onclick=()=>run(()=>api('/custom-apps',{method:'POST',body:{id:$('#ca-id').value,name:$('#ca-name').value,image:$('#ca-img').value,
+    port:+$('#ca-port').value,volumes:$('#ca-vol').value.split(',').map(x=>x.trim()).filter(Boolean)}}));
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=b.dataset.i,a=b.dataset.a;
+    if(a==='del'){if(confirm('Ștergi instanța? Datele rămân pe disc.'))run(()=>api('/instances/'+id,{method:'DELETE'}));}
+    else if(a==='logs')run(async()=>{const l=await api('/instances/'+id+'/logs');const o=$('#out2');o.hidden=false;o.textContent=l.logs;},true);
+    else if(a==='backup')run(async()=>{const r=await api('/instances/'+id+'/backup',{method:'POST'});alert('Backup: '+r.file)},true);
+    else if(a==='ver'){const app=cat.find(x=>x.id===b.dataset.app),vs=(app&&app.versions)||[];
+      if(!vs.length){alert('Această aplicație nu declară versiuni alternative.');return;}
+      const v=prompt('Versiune ('+vs.join(', ')+')');if(v)run(()=>api('/instances/'+id+'/version',{method:'POST',body:{version:v}}));}
+    else if(a==='rest')run(async()=>{const l=await api('/instances/'+id+'/backups');
+      if(!l.length){alert('Nu există backup-uri.');return;}
+      const f=prompt('Restaurează din:\n'+l.map(x=>x.file+' ('+new Date(x.created*1000).toLocaleString()+')').join('\n'),l[0].file);
+      if(f){const r=await api('/instances/'+id+'/restore',{method:'POST',body:{file:f}});alert('Restaurat. Datele vechi: '+r.previous_data);render();}},true);
+    else if(a==='term')openTerm(id);
+    else if(a==='stats')run(async()=>{const r=await api('/instances/'+id+'/stats');const o=$('#out2');o.hidden=false;o.style.cssText='';
+      const mb=x=>(x/1048576).toFixed(0)+' MiB';
+      let t=r.containers.map(c=>c.name+': CPU '+c.cpu_percent.toFixed(1)+'% · RAM '+mb(c.mem_bytes)+' / '+mb(c.mem_limit)).join('\n')||'Nu rulează.';
+      t+='\nDisc: '+mb(r.disk_bytes);o.textContent=t;
+      if(r.history.length>1){const W=300,H=60,mx=Math.max(1,...r.history.map(x=>x.cpu));
+        const pts=r.history.map((x,k)=>(k*W/(r.history.length-1)).toFixed(1)+','+(H-x.cpu/mx*H).toFixed(1)).join(' ');
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width','100%');svg.setAttribute('height','70');
+        const pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');pl.setAttribute('points',pts);pl.setAttribute('fill','none');pl.setAttribute('stroke','currentColor');pl.setAttribute('stroke-width','1.5');svg.appendChild(pl);
+        o.appendChild(document.createTextNode('\nCPU, ultimele 24 h (max '+mx.toFixed(1)+'%):\n'));o.appendChild(svg);}
+    },true);
+    else if(a==='acts')run(async()=>{const l=await api('/instances/'+id+'/actions');if(!l.length){alert('Pachetul nu definește acțiuni.');return;}
+      const k=prompt('Acțiuni:\n'+l.map(x=>x.id+' — '+x.label).join('\n'),l[0].id);if(!k)return;
+      const r=await api('/instances/'+id+'/actions/'+encodeURIComponent(k),{method:'POST'});const o=$('#out2');o.hidden=false;o.textContent='exit '+r.exit+'\n'+r.output;},true);
+    else if(a==='sched')run(async()=>{const v=prompt('Backup la fiecare câte ore? (0 = oprit, max 720)','24');if(v===null)return;
+      const k=v==='0'?3:+(prompt('Câte backup-uri păstrezi? (1–50)','7')||7);
+      await api('/instances/'+id+'/schedule',{method:'POST',body:{every_hours:+v,keep:k}});render();},true);
+    else if(a==='upd')run(async()=>{if(!confirm('Se face backup, apoi se descarcă imaginile noi. Dacă pornirea eșuează, se revine automat la versiunea veche.'))return;
+      const r=await api('/instances/'+id+'/update',{method:'POST'});
+      alert(r.result==='updated'?'Actualizat.':r.result==='no_change'?'Este deja la zi.':'Actualizarea a eșuat și s-a revenit la versiunea veche: '+r.reason);render();},true);
+    else if(a==='auto')run(()=>api('/instances/'+id+'/auto-update',{method:'POST',body:{enabled:b.dataset.on!=='1'}}));
+    else if(a==='exec')run(async()=>{const c=prompt('Comandă (argumente separate prin spațiu; nu se folosește shell):','ls -la');if(!c)return;
+      const r=await api('/instances/'+id+'/exec',{method:'POST',body:{cmd:c.trim().split(/\s+/)}});const o=$('#out2');o.hidden=false;o.textContent='exit '+r.exit+'\n'+r.output;},true);
+    else if(a==='dom')run(async()=>{const l=await api('/instances/'+id+'/domains');
+      const d=prompt('Domenii actuale:\n'+(l.map(x=>x.domain+(x.verified?' ✔':' (neverificat)')+(x.cert?' 🔒':'')).join('\n')||'—')+'\n\nAdaugă domeniu (gol = verifică/emite certificat pentru cele existente):');
+      if(d){const r=await api('/instances/'+id+'/domains',{method:'POST',body:{domain:d}});alert('Creează o înregistrare '+r.dns.type+' pentru '+r.domain+' către '+(r.dns.value||'IP-ul serverului')+', apoi apasă din nou Domenii.');}
+      else for(const x of l){if(!x.verified)await api('/domains/'+x.id+'/verify',{method:'POST'});else if(!x.cert)await api('/domains/'+x.id+'/cert',{method:'POST'});}
+      },true);
+    else if(a==='boost'){const v=prompt('Nivel boost 0–10 (fiecare nivel: +10% resurse, +1 slot)');if(v!==null)run(()=>api('/instances/'+id+'/boost',{method:'POST',body:{boost:+v}}));}
+    else run(()=>api('/instances/'+id+'/'+a,{method:'POST'}));});
+}
+function openTerm(id){
+  const o=$('#out2');o.hidden=false;o.textContent='';o.tabIndex=0;o.style.cssText='white-space:pre-wrap;min-height:14em;outline:2px solid var(--acc)';
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/instances/'+id+'/terminal');
+  const dec=new TextDecoder();let text='';
+  const show=()=>{o.textContent=text.slice(-20000);o.scrollTop=o.scrollHeight};
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{ws.send(JSON.stringify({token:tok}));o.focus()};
+  ws.onmessage=e=>{const s=typeof e.data==='string'?e.data:dec.decode(e.data);
+    for(const ch of s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]|\x1b\][^\x07]*\x07/g,'')){
+      if(ch==='\b')text=text.slice(0,-1);else if(ch!=='\r')text+=ch;}
+    show()};
+  ws.onclose=()=>{text+='\n[conexiune închisă]\n';show()};
+  o.onkeydown=e=>{if(ws.readyState!==1)return;let s=null;
+    if(e.ctrlKey&&e.key.length===1){s=String.fromCharCode(e.key.toUpperCase().charCodeAt(0)-64);}
+    else if(e.key==='Enter')s='\r';else if(e.key==='Backspace')s='\x7f';else if(e.key==='Tab')s='\t';
+    else if(e.key==='ArrowUp')s='\x1b[A';else if(e.key==='ArrowDown')s='\x1b[B';else if(e.key==='ArrowRight')s='\x1b[C';else if(e.key==='ArrowLeft')s='\x1b[D';
+    else if(e.key.length===1&&!e.metaKey)s=e.key;
+    if(s!==null){e.preventDefault();ws.send(s)}};
+}
+async function run(f,keep){try{await f();if(!keep)render();}catch(e){$('#err').textContent=e.message}}
+async function secView(){
+  $('#m').innerHTML=`<nav><button id="t1">Aplicații</button><button class="on">Securitate</button></nav>
+  <div class="card" style="max-width:420px"><h3>Autentificare în doi pași (TOTP)</h3><button id="s1">Generează secret</button><div id="sec" class="mut"></div>
+  <input id="cd" inputmode="numeric" placeholder="cod din aplicația de autentificare"><button class="p" id="s2">Activează</button><div id="err"></div></div>
+  <div class="card" style="max-width:520px"><h3>Tokeni API</h3><div id="tk" class="mut"></div>
+   <input id="tn" placeholder="nume (ex. ci)"><select id="ts"><option value="read">doar citire</option><option value="full">complet</option></select>
+   <input id="td" type="number" min="0" max="3650" placeholder="zile (0 = nu expiră)"><button class="p" id="tc">Creează token</button><pre id="tv" hidden></pre></div>
+  <div class="card" style="max-width:520px"><h3>Notificări (webhook https; Discord, Slack, Telegram sau JSON)</h3>
+   <input id="wh" placeholder="https://…"><button id="ws">Salvează</button><button id="wt">Trimite test</button><button id="wc">Șterge</button></div>
+  <div class="card" style="max-width:640px" id="usrc" hidden><h3>Utilizatori (administrator)</h3><div id="ul" class="mut"></div>
+   <input id="un" placeholder="nume"><input id="up" type="password" placeholder="parolă (min. 10)"><select id="ur"><option value="member">membru</option><option value="viewer">doar citire</option><option value="admin">administrator</option></select>
+   <input id="us" type="number" min="1" placeholder="sloturi (implicit server)"><button class="p" id="uc">Creează</button></div>
+  <div class="card" style="max-width:640px" id="audc" hidden><h3>Jurnal de audit</h3><button id="au">Arată ultimele 100</button><pre id="aul" hidden></pre></div>
+  <div class="card" style="max-width:520px" id="offc" hidden><h3>Backup extern (S3, doar administrator)</h3><div id="os" class="mut"></div>
+   <input id="oe" placeholder="endpoint https://s3.exemplu.ro"><input id="ob" placeholder="bucket"><input id="or" placeholder="regiune"><input id="oa" placeholder="access key">
+   <input id="ok" type="password" placeholder="secret key"><input id="op" placeholder="prefix (opțional)"><button class="p" id="osv">Salvează</button><button id="ocl">Dezactivează</button></div>`;
+  $('#t1').onclick=()=>{tab='apps';render()};
+  $('#s1').onclick=()=>run(async()=>{const r=await api('/auth/totp/setup',{method:'POST'});$('#sec').textContent='Secret: '+r.secret+'\n'+r.uri},true);
+  $('#s2').onclick=()=>run(async()=>{await api('/auth/totp/enable',{method:'POST',body:{code:$('#cd').value}});$('#err').textContent='2FA activ.'},true);
+  const tkList=async()=>{const l=await api('/tokens');const box=$('#tk');box.textContent='';
+    if(!l.length)box.textContent='Niciun token.';
+    for(const t of l){const d=document.createElement('div');d.textContent=t.name+' · '+t.scope+' · '+(t.expires?'expiră '+new Date(t.expires*1000).toLocaleDateString():'fără expirare')+(t.last_used?' · folosit '+new Date(t.last_used*1000).toLocaleString():' · nefolosit')+' ';
+      const b=document.createElement('button');b.textContent='Revocă';b.className='d';b.onclick=()=>run(async()=>{await api('/tokens/'+t.id,{method:'DELETE'});await tkList();},true);d.appendChild(b);box.appendChild(d);}};
+  tkList().catch(e=>$('#err').textContent=e.message);
+  $('#tc').onclick=()=>run(async()=>{const r=await api('/tokens',{method:'POST',body:{name:$('#tn').value,scope:$('#ts').value,days:+$('#td').value||0}});
+    const o=$('#tv');o.hidden=false;o.textContent='Copiază acum tokenul (nu se mai afișează):\n'+r.token;await tkList();},true);
+  $('#ws').onclick=()=>run(async()=>{await api('/account/webhook',{method:'POST',body:{url:$('#wh').value}});$('#err').textContent='Webhook salvat.'},true);
+  $('#wc').onclick=()=>run(async()=>{await api('/account/webhook',{method:'POST',body:{url:null}});$('#wh').value='';$('#err').textContent='Webhook șters.'},true);
+  $('#wt').onclick=()=>run(async()=>{await api('/account/webhook/test',{method:'POST'});$('#err').textContent='Test trimis.'},true);
+  const usrList=async()=>{const l=await api('/admin/users');const box=$('#ul');box.textContent='';
+    for(const u of l){const d=document.createElement('div');d.textContent=u.name+' · '+u.role+' · '+u.slots_used+'/'+u.slots+' sloturi · '+u.instances+' instanțe ';
+      const sb=document.createElement('button');sb.textContent='Sloturi';sb.onclick=()=>run(async()=>{const v=prompt('Sloturi noi (gol = implicit server)',u.slots);if(v===null)return;
+        await api('/admin/users/'+u.id+'/slots',{method:'POST',body:{slots:v===''?null:+v}});await usrList();},true);
+      const db=document.createElement('button');db.textContent='Șterge';db.className='d';db.onclick=()=>run(async()=>{if(confirm('Ștergi '+u.name+'?')){await api('/admin/users/'+u.id,{method:'DELETE'});await usrList();}},true);
+      d.append(sb,db);box.appendChild(d);}};
+  api('/admin/users').then(()=>{$('#usrc').hidden=false;$('#audc').hidden=false;return usrList();}).catch(()=>{});
+  $('#uc').onclick=()=>run(async()=>{await api('/admin/users',{method:'POST',body:{name:$('#un').value,password:$('#up').value,role:$('#ur').value,slots:+$('#us').value||undefined}});$('#up').value='';await usrList();},true);
+  $('#au').onclick=()=>run(async()=>{const l=await api('/admin/audit?limit=100');const o=$('#aul');o.hidden=false;
+    o.textContent=l.map(x=>new Date(x.ts*1000).toLocaleString()+'  '+x.user+'  '+x.method+' '+x.path+'  → '+x.status).join('\n');},true);
+  api('/admin/offsite').then(o=>{$('#offc').hidden=false;$('#os').textContent=o.configured?'Activ: '+o.endpoint+' / '+o.bucket:'Neconfigurat.';},()=>{});
+  $('#osv').onclick=()=>run(async()=>{await api('/admin/offsite',{method:'POST',body:{endpoint:$('#oe').value,bucket:$('#ob').value,region:$('#or').value,
+    access_key:$('#oa').value,secret_key:$('#ok').value,prefix:$('#op').value}});$('#ok').value='';$('#os').textContent='Salvat.'},true);
+  $('#ocl').onclick=()=>run(async()=>{await api('/admin/offsite',{method:'DELETE'});$('#os').textContent='Dezactivat.'},true);
+}
+async function render(){
+  $('#out').hidden=!tok;$('#slots').textContent='';
+  if(!tok)return loginView();
+  try{tab==='sec'?await secView():await appsView();}catch(e){$('#m').textContent=e.message}
+}
+$('#out').onclick=()=>{api('/auth/logout',{method:'POST'}).catch(()=>{});tok=null;localStorage.removeItem('t');render()};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+render();
+</script></body></html>

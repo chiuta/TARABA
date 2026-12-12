@@ -1,0 +1,17 @@
+id = "gitlab"
+name = "GitLab CE"
+category = "development"
+description = "Complete DevOps platform: Git, CI/CD, registry."
+upstream = "https://about.gitlab.com"
+license = "MIT"
+slots = 4
+
+[container]
+image = "docker.io/gitlab/gitlab-ce:latest"
+port = 80
+volumes = ["/etc/gitlab", "/var/log/gitlab", "/var/opt/gitlab"]
+memory_mb = 6144
+cpu_milli = 3000
+
+[yunohost]
+app_id = "gitlab"

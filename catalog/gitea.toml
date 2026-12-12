@@ -1,0 +1,17 @@
+id = "gitea"
+name = "Gitea"
+category = "development"
+description = "Lightweight self-hosted Git service with issues and CI."
+upstream = "https://about.gitea.com"
+license = "MIT"
+slots = 2
+
+[container]
+image = "docker.io/gitea/gitea:latest"
+port = 3000
+volumes = ["/data"]
+memory_mb = 512
+cpu_milli = 500
+
+[yunohost]
+app_id = "gitea"

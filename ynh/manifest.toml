@@ -1,0 +1,47 @@
+packaging_format = 2
+id = "taraba"
+name = "TARABA"
+description.en = "Self-hosted one-click app hosting platform with slots, boost, 2FA and a mobile PWA."
+description.fr = "Plateforme d'hébergement d'applications en un clic, auto-hébergée."
+description.ro = "Platformă auto-găzduită de aplicații cu un clic, cu sloturi, boost, 2FA și PWA mobil."
+version = "0.1.0~ynh1"
+
+[upstream]
+license = "Apache-2.0"
+code = "https://github.com/chiuta/TARABA"
+
+[integration]
+yunohost = ">= 12.0"
+architectures = ["amd64", "arm64"]
+multi_instance = false
+ldap = false
+sso = false
+disk = "100M"
+ram.build = "300M"
+ram.runtime = "100M"
+
+[install]
+    [install.domain]
+    type = "domain"
+    [install.path]
+    type = "path"
+    default = "/"
+    [install.admin]
+    type = "user"
+
+[resources]
+    [resources.sources.main]
+    url = "https://github.com/chiuta/TARABA/releases/download/v0.1.0/taraba-linux-__ARCH__.tar.gz"
+    sha256 = "REPLACE_AT_RELEASE"
+    autoupdate.strategy = "latest_github_release"
+    [resources.system_user]
+    allow_email = false
+    [resources.install_dir]
+    [resources.data_dir]
+    [resources.permissions]
+    main.url = "/"
+    main.allowed = "visitors"
+    [resources.ports]
+    main.default = 8480
+    [resources.apt]
+    packages = "docker.io, tar"

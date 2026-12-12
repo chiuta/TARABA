@@ -1,0 +1,3 @@
+{ "name": "TARABA", "short_name": "TARABA", "start_url": "/", "display": "standalone",
+  "background_color": "#14181f", "theme_color": "#14181f",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }] }

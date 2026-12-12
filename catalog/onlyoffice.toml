@@ -1,0 +1,17 @@
+id = "onlyoffice"
+name = "ONLYOFFICE Docs"
+category = "productivity"
+description = "Online office suite editors (documents, sheets, slides)."
+upstream = "https://www.onlyoffice.com"
+license = "AGPL-3.0"
+slots = 3
+
+[container]
+image = "docker.io/onlyoffice/documentserver:latest"
+port = 80
+volumes = ["/var/www/onlyoffice/Data", "/var/lib/postgresql"]
+memory_mb = 4096
+cpu_milli = 2000
+
+[yunohost]
+app_id = "onlyoffice"

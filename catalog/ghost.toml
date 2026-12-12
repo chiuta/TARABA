@@ -1,0 +1,19 @@
+id = "ghost"
+name = "Ghost"
+category = "cms"
+description = "Publishing platform for blogs and newsletters."
+upstream = "https://ghost.org"
+license = "MIT"
+slots = 1
+
+[container]
+image = "docker.io/library/ghost:5"
+port = 2368
+volumes = ["/var/lib/ghost/content"]
+memory_mb = 512
+cpu_milli = 500
+[container.env]
+url = "${public_url}"
+
+[yunohost]
+app_id = "ghost"

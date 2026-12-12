@@ -1,0 +1,17 @@
+id = "freshrss"
+name = "FreshRSS"
+category = "productivity"
+description = "Self-hosted RSS feed aggregator."
+upstream = "https://freshrss.org"
+license = "AGPL-3.0"
+slots = 1
+
+[container]
+image = "docker.io/freshrss/freshrss:latest"
+port = 80
+volumes = ["/var/www/FreshRSS/data", "/var/www/FreshRSS/extensions"]
+memory_mb = 192
+cpu_milli = 250
+
+[yunohost]
+app_id = "freshrss"

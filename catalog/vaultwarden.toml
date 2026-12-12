@@ -1,0 +1,19 @@
+id = "vaultwarden"
+name = "Vaultwarden"
+category = "security"
+description = "Self-hosted password manager compatible with Bitwarden clients."
+upstream = "https://github.com/dani-garcia/vaultwarden"
+license = "AGPL-3.0"
+slots = 1
+
+[container]
+image = "docker.io/vaultwarden/server:latest"
+port = 80
+volumes = ["/data"]
+memory_mb = 256
+cpu_milli = 250
+[container.env]
+SIGNUPS_ALLOWED = "false"
+
+[yunohost]
+app_id = "vaultwarden"

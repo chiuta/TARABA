@@ -1,0 +1,17 @@
+id = "syncthing"
+name = "Syncthing"
+category = "files"
+description = "Continuous peer-to-peer file synchronisation."
+upstream = "https://syncthing.net"
+license = "MPL-2.0"
+slots = 1
+
+[container]
+image = "docker.io/syncthing/syncthing:latest"
+port = 8384
+volumes = ["/var/syncthing"]
+memory_mb = 256
+cpu_milli = 500
+
+[yunohost]
+app_id = "syncthing"

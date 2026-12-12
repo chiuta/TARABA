@@ -1,0 +1,17 @@
+id = "thelounge"
+name = "The Lounge"
+category = "communication"
+description = "Self-hosted web IRC client that stays connected."
+upstream = "https://thelounge.chat"
+license = "MIT"
+slots = 1
+
+[container]
+image = "ghcr.io/thelounge/thelounge:latest"
+port = 9000
+volumes = ["/var/opt/thelounge"]
+memory_mb = 128
+cpu_milli = 250
+
+[yunohost]
+app_id = "thelounge"

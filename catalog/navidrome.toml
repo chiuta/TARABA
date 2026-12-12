@@ -1,0 +1,17 @@
+id = "navidrome"
+name = "Navidrome"
+category = "media"
+description = "Personal music streaming server (Subsonic-compatible)."
+upstream = "https://www.navidrome.org"
+license = "GPL-3.0"
+slots = 1
+
+[container]
+image = "docker.io/deluan/navidrome:latest"
+port = 4533
+volumes = ["/data", "/music"]
+memory_mb = 256
+cpu_milli = 500
+
+[yunohost]
+app_id = "navidrome"

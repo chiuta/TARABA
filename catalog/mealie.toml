@@ -1,0 +1,17 @@
+id = "mealie"
+name = "Mealie"
+category = "productivity"
+description = "Recipe manager and meal planner."
+upstream = "https://mealie.io"
+license = "AGPL-3.0"
+slots = 1
+
+[container]
+image = "ghcr.io/mealie-recipes/mealie:latest"
+port = 9000
+volumes = ["/app/data"]
+memory_mb = 512
+cpu_milli = 500
+
+[yunohost]
+app_id = "mealie"

@@ -1,0 +1,14 @@
+id = "pufferpanel"
+name = "PufferPanel"
+category = "games"
+description = "Game server management panel."
+upstream = "https://pufferpanel.com"
+license = "Apache-2.0"
+slots = 2
+
+[container]
+image = "docker.io/pufferpanel/pufferpanel:latest"
+port = 8080
+volumes = ["/etc/pufferpanel", "/var/lib/pufferpanel"]
+memory_mb = 512
+cpu_milli = 1000

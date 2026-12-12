@@ -1,0 +1,14 @@
+id = "firefox"
+name = "Firefox (browser)"
+category = "utilities"
+description = "A full Firefox streamed to your browser from the server."
+upstream = "https://www.mozilla.org/firefox/"
+license = "MPL-2.0"
+slots = 2
+
+[container]
+image = "lscr.io/linuxserver/firefox:latest"
+port = 3000
+volumes = ["/config"]
+memory_mb = 1536
+cpu_milli = 1000

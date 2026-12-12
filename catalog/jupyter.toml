@@ -1,0 +1,14 @@
+id = "jupyter"
+name = "Jupyter Notebook"
+category = "development"
+description = "Interactive computing notebooks in the browser."
+upstream = "https://jupyter.org"
+license = "BSD-3-Clause"
+slots = 1
+
+[container]
+image = "quay.io/jupyter/base-notebook:latest"
+port = 8888
+volumes = ["/home/jovyan/work"]
+memory_mb = 1024
+cpu_milli = 1000

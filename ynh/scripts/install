@@ -1,0 +1,15 @@
+#!/bin/bash
+source _common.sh
+source /usr/share/yunohost/helpers
+ynh_script_progression "Setting up source files..."
+ynh_setup_source --dest_dir="$install_dir"
+chown -R "$app:www-data" "$install_dir"
+ynh_script_progression "Configuring nginx and systemd..."
+ynh_config_add_nginx
+ynh_config_add --template="taraba.service" --destination="/etc/systemd/system/$app.service"
+usermod -aG docker "$app"
+yunohost service add "$app" --description="TARABA app hosting" --log="/var/log/$app/$app.log"
+ynh_config_add_systemd
+ynh_script_progression "Starting service..."
+ynh_systemctl --service="$app" --action="start"
+ynh_script_progression "Installation of $app completed"

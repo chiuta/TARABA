@@ -1,0 +1,20 @@
+[Unit]
+Description=TARABA app hosting
+After=network.target docker.service
+
+[Service]
+User=__APP__
+Group=docker
+Environment=TARABA_DATA=__DATA_DIR__
+Environment=TARABA_CATALOG=__INSTALL_DIR__/catalog
+Environment=TARABA_WEB=__INSTALL_DIR__/web
+Environment=TARABA_LISTEN=127.0.0.1:__PORT__
+Environment=TARABA_DOMAIN=__DOMAIN__
+Environment=TARABA_BACKEND=docker
+ExecStart=__INSTALL_DIR__/taraba-server
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

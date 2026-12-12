@@ -1,0 +1,14 @@
+id = "it-tools"
+name = "IT-Tools"
+category = "utilities"
+description = "Handy online tools for developers and sysadmins."
+upstream = "https://github.com/CorentinTh/it-tools"
+license = "GPL-3.0"
+slots = 1
+
+[container]
+image = "docker.io/corentinth/it-tools:latest"
+port = 80
+volumes = []
+memory_mb = 64
+cpu_milli = 100
