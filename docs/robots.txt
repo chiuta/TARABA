@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://taraba.chiuta.ro/sitemap.xml
