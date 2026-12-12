@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Zdrojový kód / Dokumentácia
 
 - Zdrojový kód: https://github.com/chiuta/taraba
-- Dokumentácia: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Dokumentácia: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

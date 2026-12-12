@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Выходный код / Документація
 
 - Выходный код: https://github.com/chiuta/taraba
-- Документація: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Документація: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

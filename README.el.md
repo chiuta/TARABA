@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Πηγαίος κώδικας / Τεκμηρίωση
 
 - Πηγαίος κώδικας: https://github.com/chiuta/taraba
-- Τεκμηρίωση: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Τεκμηρίωση: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

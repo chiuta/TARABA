@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Изворни код / Документација
 
 - Изворни код: https://github.com/chiuta/taraba
-- Документација: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Документација: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Սկզբնաղբյուր կոդ / Փաստաթղթեր
 
 - Սկզբնաղբյուր կոդ: https://github.com/chiuta/taraba
-- Փաստաթղթեր: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Փաստաթղթեր: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

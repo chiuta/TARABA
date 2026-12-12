@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Menba kodu / Vesiqalar
 
 - Menba kodu: https://github.com/chiuta/taraba
-- Vesiqalar: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Vesiqalar: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

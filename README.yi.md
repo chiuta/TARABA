@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## מקור־קאָד / דאָקומענטאַציע
 
 - מקור־קאָד: https://github.com/chiuta/taraba
-- דאָקומענטאַציע: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- דאָקומענטאַציע: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

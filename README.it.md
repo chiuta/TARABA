@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Codice sorgente / Documentazione
 
 - Codice sorgente: https://github.com/chiuta/taraba
-- Documentazione: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Documentazione: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

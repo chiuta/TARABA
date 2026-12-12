@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Código-fonte / Documentação
 
 - Código-fonte: https://github.com/chiuta/taraba
-- Documentação: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Documentação: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

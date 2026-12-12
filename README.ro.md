@@ -38,4 +38,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Cod sursă / Documentație
 
 - Cod sursă: https://github.com/chiuta/taraba
-- Documentație: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Documentație: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Forráskód / Dokumentáció
 
 - Forráskód: https://github.com/chiuta/taraba
-- Dokumentáció: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Dokumentáció: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

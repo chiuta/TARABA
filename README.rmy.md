@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Kodo / Dokumentacia
 
 - Kodo: https://github.com/chiuta/taraba
-- Dokumentacia: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Dokumentacia: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

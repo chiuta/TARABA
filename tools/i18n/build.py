@@ -29,7 +29,7 @@ for c in ORDER:
     if s[15]: L += [f"> {s[15]}", ""]
     L += [f"## {s[2]}", ""] + [f"- {x}" for x in s[3:10]] + ["", f"## {s[10]}", "", QS, "", f"## {s[11]}", "", s[12], "", s[13], "",
           f"## {s[14]}", "", "Apache-2.0 — [LICENSE](LICENSE)", "", f"## {s[17]} / {s[18]}", "",
-          f"- {s[17]}: {REPO}", f"- {s[18]}: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)", ""]
+          f"- {s[17]}: {REPO}", f"- {s[18]}: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)", ""]
     (root / fn(c)).write_text("\n".join(L), encoding="utf-8")
 # presentation page
 e = html.escape

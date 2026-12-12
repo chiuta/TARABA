@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Codex fontis / Documenta
 
 - Codex fontis: https://github.com/chiuta/taraba
-- Documenta: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Documenta: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

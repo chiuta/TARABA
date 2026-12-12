@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Kodi burimor / Dokumentacioni
 
 - Kodi burimor: https://github.com/chiuta/taraba
-- Dokumentacioni: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Dokumentacioni: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

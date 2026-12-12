@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Kaynak kodu / Belgeler
 
 - Kaynak kodu: https://github.com/chiuta/taraba
-- Belgeler: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Belgeler: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)

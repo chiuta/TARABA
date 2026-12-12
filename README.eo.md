@@ -40,4 +40,4 @@ Apache-2.0 — [LICENSE](LICENSE)
 ## Fontkodo / Dokumentaro
 
 - Fontkodo: https://github.com/chiuta/taraba
-- Dokumentaro: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md)
+- Dokumentaro: [docs/SPEC.md](docs/SPEC.md), [docs/FEATURES.md](docs/FEATURES.md), [docs/OVERVIEW.md](docs/OVERVIEW.md)
