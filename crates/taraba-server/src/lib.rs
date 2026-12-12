@@ -6,6 +6,7 @@ pub mod auth;
 pub mod backend;
 pub mod extras;
 pub mod offsite;
+pub mod mail;
 pub mod monitor;
 pub mod scheduler;
 pub mod terminal;
@@ -74,7 +75,7 @@ pub(crate) type R = Result<Json<Value>, ApiError>;
 /// Add columns introduced after 0.1 to databases created by older versions.
 fn migrate(c: &Connection) {
     for q in ["ALTER TABLE users ADD COLUMN webhook TEXT", "ALTER TABLE users ADD COLUMN viewer INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE users ADD COLUMN slots INTEGER",
+        "ALTER TABLE users ADD COLUMN slots INTEGER", "ALTER TABLE users ADD COLUMN email TEXT",
         "ALTER TABLE instances ADD COLUMN backup_every INTEGER NOT NULL DEFAULT 0", "ALTER TABLE instances ADD COLUMN backup_keep INTEGER NOT NULL DEFAULT 7",
         "ALTER TABLE instances ADD COLUMN last_backup INTEGER NOT NULL DEFAULT 0", "ALTER TABLE instances ADD COLUMN last_error TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE instances ADD COLUMN auto_update INTEGER NOT NULL DEFAULT 0", "ALTER TABLE instances ADD COLUMN last_update_check INTEGER NOT NULL DEFAULT 0",
@@ -88,7 +89,7 @@ pub fn open_db(path: &str) -> Connection {
     c.execute_batch(
         "CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, pass TEXT NOT NULL,
             totp TEXT, totp_on INTEGER NOT NULL DEFAULT 0, is_admin INTEGER NOT NULL DEFAULT 0,
-            webhook TEXT, viewer INTEGER NOT NULL DEFAULT 0, slots INTEGER);
+            webhook TEXT, viewer INTEGER NOT NULL DEFAULT 0, slots INTEGER, email TEXT);
          CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created INTEGER NOT NULL);
          CREATE TABLE IF NOT EXISTS instances(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT UNIQUE NOT NULL,
@@ -281,6 +282,9 @@ pub fn router(state: S) -> Router {
         .route("/api/instances/{id}/auto-update", post(updater::auto_update_set))
         .route("/api/instances/{id}/exec", post(apps::exec))
         .route("/api/account/webhook", post(scheduler::webhook_set))
+        .route("/api/account/email", post(mail::email_set))
+        .route("/api/account/email/test", post(mail::email_test))
+        .route("/api/admin/smtp", post(mail::set).get(mail::get).delete(mail::clear))
         .route("/api/instances/{id}/restore", post(extras::restore))
         .route("/api/instances/{id}/domains", get(extras::domains_list).post(extras::domain_add))
         .route("/api/instances/{id}/{act}", post(apps::action))

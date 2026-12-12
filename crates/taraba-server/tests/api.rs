@@ -866,3 +866,23 @@ async fn external_links_are_validated_and_private() {
     let (s, _) = call(&a, "POST", "/api/account/webhook/test", Some(&t), json!(null)).await;
     assert_eq!(s, StatusCode::CONFLICT, "no webhook configured yet");
 }
+
+#[tokio::test]
+async fn smtp_config_is_admin_only_and_password_never_leaks() {
+    let (a, _, _, _) = app(7);
+    let t = login(&a).await;
+    let cfg = json!({"host":"mail.example.org","port":465,"user":"u","password":"TOPSECRETMAIL","from":"t@example.org"});
+    let (s, _) = call(&a, "POST", "/api/admin/smtp", Some(&t), cfg.clone()).await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, g) = call(&a, "GET", "/api/admin/smtp", Some(&t), json!(null)).await;
+    assert_eq!(g["configured"], true);
+    assert!(!g.to_string().contains("TOPSECRETMAIL"));
+    let (s, _) = call(&a, "POST", "/api/admin/smtp", Some(&t), json!({"host":"127.0.0.1","port":25,"user":"u","password":"p","from":"t@example.org"})).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, _) = call(&a, "POST", "/api/account/email", Some(&t), json!({"email":"a@x.org\r\nBcc: z@y.com"})).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, _) = call(&a, "POST", "/api/account/email", Some(&t), json!({"email":"me@example.org"})).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = call(&a, "DELETE", "/api/admin/smtp", Some(&t), json!(null)).await;
+    assert_eq!(s, StatusCode::OK);
+}

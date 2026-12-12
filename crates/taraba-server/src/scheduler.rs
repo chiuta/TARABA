@@ -102,6 +102,7 @@ pub async fn webhook_test(State(s): State<S>, h: HeaderMap) -> R {
 pub async fn notify(s: &S, uid: i64, event: &str, instance: &str, message: &str) {
     let url: Option<String> = s.db.lock().unwrap()
         .query_row("SELECT webhook FROM users WHERE id=?1", [uid], |r| r.get(0)).ok().flatten();
+    let _ = crate::mail::send_to_user(s, uid, event, instance, message).await;
     let Some(url) = url else { return };
     if !webhook_syntax_ok(&url) || !resolves_to_public(&url).await { return; }
     let body = notify_body(&url, event, instance, message);
