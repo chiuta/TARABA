@@ -6,7 +6,7 @@ jobs:
   test:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (2026-12-13)
         with: { toolchain: stable, components: clippy }
       - run: cargo clippy --all-targets -- -D warnings
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-26.04
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: python3 tools/verify_images.py catalog
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -24,7 +24,7 @@ jobs:
     permissions:
       contents: write   # publică arhiva în Release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (2026-12-13)
         with: { toolchain: stable }
       - run: cargo build --release -p taraba-server -p taraba-cli
