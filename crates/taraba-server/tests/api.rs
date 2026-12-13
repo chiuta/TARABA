@@ -122,6 +122,49 @@ async fn files_block_traversal_and_nginx() {
     assert!(b.contains("server_name vaultwarden.alexio.example.org;") && b.contains("127.0.0.1:20"));
 }
 
+/// A container owns its volume, so it can plant links there; the file manager must not follow them to the host.
+#[cfg(unix)]
+#[tokio::test]
+async fn files_do_not_follow_symlinks_out_of_the_instance() {
+    let (a, _, dir, _) = app(5);
+    let t = login(&a).await;
+    let (_, v) = call(&a, "POST", "/api/instances", Some(&t), json!({"app":"vaultwarden"})).await;
+    let id = v["id"].as_i64().unwrap();
+    let vol = dir.join("instances/vaultwarden-alexio/vol0");
+    let outside = dir.join("host-secret"); // stands for /etc/shadow, another tenant's data, taraba.db …
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("shadow"), "root:HOST-SECRET").unwrap();
+    std::os::unix::fs::symlink(outside.join("shadow"), vol.join("leak")).unwrap();      // file link
+    std::os::unix::fs::symlink(&outside, vol.join("dirlink")).unwrap();                // directory link
+    std::fs::write(vol.join("ok.txt"), "fine").unwrap();
+    std::os::unix::fs::symlink(vol.join("ok.txt"), vol.join("inner")).unwrap();        // link that stays inside: allowed
+    let get = |uri: String| { let a = a.clone(); let t = t.clone(); async move {
+        let resp = a.oneshot(Request::builder().uri(uri).header("authorization", format!("Bearer {t}")).body(Body::empty()).unwrap()).await.unwrap();
+        let st = resp.status();
+        (st, String::from_utf8_lossy(&resp.into_body().collect().await.unwrap().to_bytes()).into_owned())
+    } };
+    for path in ["vol0/leak", "vol0/dirlink/shadow"] {
+        let (s, body) = get(format!("/api/instances/{id}/files/download?path={path}")).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{path}");
+        assert!(!body.contains("HOST-SECRET"), "{path}");
+    }
+    let (s, _) = get(format!("/api/instances/{id}/files?path=vol0/dirlink")).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, body) = get(format!("/api/instances/{id}/files/download?path=vol0/inner")).await;
+    assert_eq!((s, body.as_str()), (StatusCode::OK, "fine"));
+    // upload through the directory link, and over the file link, must not write outside
+    let boundary = "XBOUND";
+    let mp = |name: &str| format!("--{boundary}\r\nContent-Disposition: form-data; name=\"f\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\nPWNED\r\n--{boundary}--\r\n");
+    for (path, name) in [("vol0/dirlink", "planted"), ("vol0/dirlink/new/sub", "planted"), ("vol0", "leak")] {
+        let r = Request::builder().method("POST").uri(format!("/api/instances/{id}/files?path={path}"))
+            .header("authorization", format!("Bearer {t}")).header("content-type", format!("multipart/form-data; boundary={boundary}"))
+            .body(Body::from(mp(name))).unwrap();
+        assert_eq!(a.clone().oneshot(r).await.unwrap().status(), StatusCode::BAD_REQUEST, "{path}/{name}");
+    }
+    assert!(!outside.join("planted").exists() && !outside.join("new").exists());
+    assert_eq!(std::fs::read_to_string(outside.join("shadow")).unwrap(), "root:HOST-SECRET");
+}
+
 #[tokio::test]
 async fn totp_flow() {
     let (a, _, _, _) = app(5);

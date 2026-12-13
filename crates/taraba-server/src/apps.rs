@@ -461,6 +461,23 @@ pub async fn secrets(State(s): State<S>, h: HeaderMap, Path(id): Path<i64>) -> R
 
 // ---------- files ----------
 
+/// The containers own the content of the instance directory, so they can plant symbolic links
+/// (`ln -s /etc/shadow /data/x`). The lexical `safe_join` is not enough: resolve the path on the host
+/// and refuse anything that ends up outside the instance directory.
+/// For paths that do not exist yet (an upload target), the deepest existing ancestor is checked.
+fn inside_instance(root: &std::path::Path, p: &std::path::Path) -> Result<(), ApiError> {
+    let escape = || ApiError(StatusCode::BAD_REQUEST, "path escapes the instance directory (symbolic link)".into());
+    let root = match std::fs::canonicalize(root) { Ok(r) => r, Err(_) => return Ok(()) }; // nothing on disk yet
+    let mut cur = p;
+    loop {
+        if std::fs::symlink_metadata(cur).is_ok() {
+            let real = std::fs::canonicalize(cur).map_err(|_| escape())?; // dangling link = refuse
+            return if real.starts_with(&root) { Ok(()) } else { Err(escape()) };
+        }
+        match cur.parent() { Some(up) if up != cur => cur = up, _ => return Err(escape()) }
+    }
+}
+
 #[derive(Deserialize)]
 pub struct PathQ { #[serde(default)] path: String }
 
@@ -468,6 +485,7 @@ pub async fn files_list(State(s): State<S>, h: HeaderMap, Path(id): Path<i64>, Q
     let u = authed(&s, &h)?;
     let i = get_inst(&s, u.id, id)?;
     let dir = safe_join(&inst_dir(&s, &i.name), &q.path)?;
+    inside_instance(&inst_dir(&s, &i.name), &dir)?;
     let mut rd = tokio::fs::read_dir(&dir).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "no such dir".into()))?;
     let mut out = vec![];
     while let Ok(Some(e)) = rd.next_entry().await {
@@ -484,6 +502,7 @@ pub async fn files_download(State(s): State<S>, h: HeaderMap, Path(id): Path<i64
     let u = authed(&s, &h)?;
     let i = get_inst(&s, u.id, id)?;
     let p = safe_join(&inst_dir(&s, &i.name), &q.path)?;
+    inside_instance(&inst_dir(&s, &i.name), &p)?;
     let data = tokio::fs::read(&p).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "no such file".into()))?;
     Ok(([(header::CONTENT_TYPE, "application/octet-stream")], Body::from(data)).into_response())
 }
@@ -493,14 +512,21 @@ pub async fn files_upload(State(s): State<S>, h: HeaderMap, Path(id): Path<i64>,
     let u = authed(&s, &h)?;
     let i = get_inst(&s, u.id, id)?;
     let dir = safe_join(&inst_dir(&s, &i.name), &q.path)?;
+    inside_instance(&inst_dir(&s, &i.name), &dir)?; // before creating anything through a planted link
     tokio::fs::create_dir_all(&dir).await.map_err(|e| be(e.to_string()))?;
+    inside_instance(&inst_dir(&s, &i.name), &dir)?;
     let mut n = 0;
     while let Some(f) = mp.next_field().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, e.to_string()))? {
         let fname = f.file_name().unwrap_or("").to_string();
         let leaf = std::path::Path::new(&fname).file_name().and_then(|x| x.to_str()).unwrap_or("").to_string();
         if leaf.is_empty() || leaf == ".." { return err(StatusCode::BAD_REQUEST, "bad file name"); }
         let bytes = f.bytes().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, e.to_string()))?;
-        tokio::fs::write(dir.join(leaf), bytes).await.map_err(|e| be(e.to_string()))?;
+        let target = dir.join(leaf);
+        // never write through a link: `tokio::fs::write` would follow it to a file outside the instance
+        if std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink()) {
+            return err(StatusCode::BAD_REQUEST, "refusing to overwrite a symbolic link");
+        }
+        tokio::fs::write(target, bytes).await.map_err(|e| be(e.to_string()))?;
         n += 1;
     }
     Ok(Json(json!({ "uploaded": n })))

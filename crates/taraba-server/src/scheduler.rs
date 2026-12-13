@@ -67,17 +67,33 @@ pub fn webhook_syntax_ok(url: &str) -> bool {
     match host.parse::<IpAddr>() { Ok(ip) => !private_ip(&ip), Err(_) => host.contains('.') }
 }
 
-async fn resolves_to_public(url: &str) -> bool {
+/// (host, port) of a webhook URL that already passed `webhook_syntax_ok`.
+fn webhook_host_port(url: &str) -> (String, u16) {
     let rest = url.trim_start_matches("https://");
     let authority = rest.split(['/', '?']).next().unwrap_or("");
-    let (host, port) = match authority.rsplit_once(':') {
-        Some((h, p)) if !h.ends_with(']') || h.starts_with('[') => (h.trim_matches(['[', ']']), p.parse().unwrap_or(443)),
-        _ => (authority.trim_matches(['[', ']']), 443),
-    };
-    match tokio::net::lookup_host((host, port)).await {
-        Ok(it) => { let v: Vec<_> = it.collect(); !v.is_empty() && v.iter().all(|a| !private_ip(&a.ip())) }
-        Err(_) => false,
+    match authority.rsplit_once(':') {
+        Some((h, p)) if !h.ends_with(']') || h.starts_with('[') => (h.trim_matches(['[', ']']).to_string(), p.parse().unwrap_or(443)),
+        _ => (authority.trim_matches(['[', ']']).to_string(), 443),
     }
+}
+
+/// The address the webhook host resolves to, if ALL its addresses are public.
+async fn resolve_public(url: &str) -> Option<std::net::SocketAddr> {
+    let (host, port) = webhook_host_port(url);
+    let res = tokio::net::lookup_host((host.as_str(), port)).await;
+    match res {
+        Ok(it) => { let v: Vec<_> = it.collect(); if !v.is_empty() && v.iter().all(|a| !private_ip(&a.ip())) { v.into_iter().next() } else { None } }
+        Err(_) => None,
+    }
+}
+
+async fn resolves_to_public(url: &str) -> bool { resolve_public(url).await.is_some() }
+
+/// `--resolve host:port:addr` for curl: the request goes to the address that was just validated, so a second
+/// DNS answer (rebinding to 127.0.0.1 / the LAN) cannot redirect it.
+pub fn curl_pin(url: &str, addr: &std::net::SocketAddr) -> String {
+    let (host, port) = webhook_host_port(url);
+    match addr.ip() { IpAddr::V6(v6) => format!("{host}:{port}:[{v6}]"), IpAddr::V4(v4) => format!("{host}:{port}:{v4}") }
 }
 
 /// Format for Discord / Slack / Telegram webhooks, generic JSON otherwise.
@@ -104,10 +120,12 @@ pub async fn notify(s: &S, uid: i64, event: &str, instance: &str, message: &str)
         .query_row("SELECT webhook FROM users WHERE id=?1", [uid], |r| r.get(0)).ok().flatten();
     let _ = crate::mail::send_to_user(s, uid, event, instance, message).await;
     let Some(url) = url else { return };
-    if !webhook_syntax_ok(&url) || !resolves_to_public(&url).await { return; }
+    if !webhook_syntax_ok(&url) { return; }
+    let Some(addr) = resolve_public(&url).await else { return };
     let body = notify_body(&url, event, instance, message);
+    let pin = curl_pin(&url, &addr);
     let _ = Command::new("curl").args(["-sS", "--proto", "=https", "--max-redirs", "0", "--max-time", "10",
-        "-H", "content-type: application/json", "-d", &body, "--", &url]).output().await;
+        "--resolve", &pin, "-H", "content-type: application/json", "-d", &body, "--", &url]).output().await;
 }
 
 /// One pass over all scheduled instances. `now` is injected so tests don't depend on the clock.
@@ -152,6 +170,11 @@ pub async fn run(s: S) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn curl_is_pinned_to_the_validated_address() {
+        assert_eq!(curl_pin("https://hooks.example.org/x?y=1", &"93.184.216.34:443".parse().unwrap()), "hooks.example.org:443:93.184.216.34");
+        assert_eq!(curl_pin("https://h.example.org:8443/a", &"[2606:4700::1111]:8443".parse().unwrap()), "h.example.org:8443:[2606:4700::1111]");
+    }
     #[test]
     fn notification_formats() {
         let d = notify_body("https://discord.com/api/webhooks/1/abc", "backup_failed", "wp", "boom");
