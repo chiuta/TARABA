@@ -48,3 +48,7 @@ Apache-2.0 — [LICENSE](LICENSE)
 - Raportarea vulnerabilităților: vezi [SECURITY.md](SECURITY.md) (alexio@trom.tf).
 - Dependențele sunt urmărite de Dependabot (`.github/dependabot.yml`); actualizările de versiune majoră sunt excluse automat.
 - Licență: Apache-2.0.
+
+## Audit dependențe (cargo audit, 2026-12-18)
+
+`cargo update` (6 pachete). **Rămâne**: `libsqlite3-sys 0.30.1` → ≥0.39 (RUSTSEC-2026-0459), necesită actualizarea majoră a `rusqlite`/`sqlx`; `unsafe-libyaml` nemenținut. `cargo check` trece.
