@@ -8,13 +8,20 @@
 use crate::apps::{container_names, get_inst};
 use crate::{tokens, S};
 use axum::{
-    extract::{ws::{Message, WebSocket, WebSocketUpgrade}, Path, Query, State},
+    extract::{
+        ws::{Message, WebSocket, WebSocketUpgrade},
+        Path, Query, State,
+    },
     response::Response,
 };
 use serde::Deserialize;
 use std::process::Stdio;
 use std::sync::OnceLock;
-use tokio::{io::{AsyncReadExt, AsyncWriteExt}, process::Command, sync::Semaphore};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    process::Command,
+    sync::Semaphore,
+};
 
 const MAX_SESSIONS: usize = 10;
 const IDLE_SECS: u64 = 900;
@@ -25,35 +32,87 @@ fn slots() -> &'static Semaphore {
 }
 
 #[derive(Deserialize)]
-pub struct Q { service: Option<String> }
-
-pub async fn terminal(State(s): State<S>, Path(id): Path<i64>, Query(q): Query<Q>, ws: WebSocketUpgrade) -> Response {
-    ws.max_message_size(64 * 1024).on_upgrade(move |sock| session(s, id, q.service.unwrap_or_default(), sock))
+pub struct Q {
+    service: Option<String>,
 }
 
-fn shquote(a: &str) -> String { format!("'{}'", a.replace('\'', "'\\''")) }
+pub async fn terminal(
+    State(s): State<S>,
+    Path(id): Path<i64>,
+    Query(q): Query<Q>,
+    ws: WebSocketUpgrade,
+) -> Response {
+    ws.max_message_size(64 * 1024)
+        .on_upgrade(move |sock| session(s, id, q.service.unwrap_or_default(), sock))
+}
+
+fn shquote(a: &str) -> String {
+    format!("'{}'", a.replace('\'', "'\\''"))
+}
 
 async fn session(s: S, id: i64, service: String, mut sock: WebSocket) {
-    macro_rules! bye { ($m:expr) => {{ let _ = sock.send(Message::Text(format!("\r\n[{}]\r\n", $m).into())).await; return; }}; }
+    macro_rules! bye {
+        ($m:expr) => {{
+            let _ = sock
+                .send(Message::Text(format!("\r\n[{}]\r\n", $m).into()))
+                .await;
+            return;
+        }};
+    }
     // 1. authenticate with the first frame
     let first = match tokio::time::timeout(std::time::Duration::from_secs(10), sock.recv()).await {
         Ok(Some(Ok(Message::Text(t)))) => t.to_string(),
         _ => return,
     };
-    let Some(tok) = serde_json::from_str::<serde_json::Value>(&first).ok().and_then(|v| v["token"].as_str().map(String::from)) else { bye!("token lipsă") };
-    let Some((uid, name, admin, _)) = tokens::lookup(&s, &tok) else { bye!("neautorizat") };
-    if tokens::is_read_only(&s, &tok) || tokens::is_viewer(&s, &tok) { bye!("tokenul este doar pentru citire") }
-    let u = crate::User { id: uid, name, admin };
-    let Ok(inst) = get_inst(&s, u.id, id) else { bye!("instanță inexistentă") };
-    let target = if service.is_empty() { inst.name.clone() } else { format!("{}-{}", inst.name, service) };
-    if !container_names(&s, u.id, &inst).contains(&target) { bye!("serviciu inexistent") }
-    let Some(argv) = s.backend.terminal_argv(&target) else { bye!("backend-ul nu suportă terminal") };
-    let Ok(_permit) = slots().try_acquire() else { bye!("prea multe terminale deschise") };
+    let Some(tok) = serde_json::from_str::<serde_json::Value>(&first)
+        .ok()
+        .and_then(|v| v["token"].as_str().map(String::from))
+    else {
+        bye!("token lipsă")
+    };
+    let Some((uid, name, admin, _)) = tokens::lookup(&s, &tok) else {
+        bye!("neautorizat")
+    };
+    if tokens::is_read_only(&s, &tok) || tokens::is_viewer(&s, &tok) {
+        bye!("tokenul este doar pentru citire")
+    }
+    let u = crate::User {
+        id: uid,
+        name,
+        admin,
+    };
+    let Ok(inst) = get_inst(&s, u.id, id) else {
+        bye!("instanță inexistentă")
+    };
+    let target = if service.is_empty() {
+        inst.name.clone()
+    } else {
+        format!("{}-{}", inst.name, service)
+    };
+    if !container_names(&s, u.id, &inst).contains(&target) {
+        bye!("serviciu inexistent")
+    }
+    let Some(argv) = s.backend.terminal_argv(&target) else {
+        bye!("backend-ul nu suportă terminal")
+    };
+    let Ok(_permit) = slots().try_acquire() else {
+        bye!("prea multe terminale deschise")
+    };
 
     // 2. start the shell under a pty
-    let line = argv.iter().map(|a| shquote(a)).collect::<Vec<_>>().join(" ");
-    let mut child = match Command::new("script").args(["-qefc", &line, "/dev/null"])
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true).spawn() {
+    let line = argv
+        .iter()
+        .map(|a| shquote(a))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut child = match Command::new("script")
+        .args(["-qefc", &line, "/dev/null"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+    {
         Ok(c) => c,
         Err(e) => bye!(format!("nu pot porni terminalul: {e}")),
     };

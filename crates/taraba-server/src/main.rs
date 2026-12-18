@@ -1,8 +1,10 @@
-use std::sync::{Arc, Mutex};
 use std::sync::RwLock;
+use std::sync::{Arc, Mutex};
 use taraba_server::{backend, extras, load_catalogs, open_db, router, AppState, Config};
 
-fn env(k: &str, d: &str) -> String { std::env::var(k).unwrap_or_else(|_| d.to_string()) }
+fn env(k: &str, d: &str) -> String {
+    std::env::var(k).unwrap_or_else(|_| d.to_string())
+}
 
 #[tokio::main]
 async fn main() {
@@ -11,10 +13,17 @@ async fn main() {
     std::fs::create_dir_all(&data_dir).expect("data dir");
     let backend: Arc<dyn backend::Backend> = match env("TARABA_BACKEND", "docker").as_str() {
         "yunohost" => Arc::new(backend::YunoHostBackend),
-        "podman" => Arc::new(backend::DockerBackend { bin: "podman".into() }),
-        _ => Arc::new(backend::DockerBackend { bin: "docker".into() }),
+        "podman" => Arc::new(backend::DockerBackend {
+            bin: "podman".into(),
+        }),
+        _ => Arc::new(backend::DockerBackend {
+            bin: "docker".into(),
+        }),
     };
-    let dirs: Vec<std::path::PathBuf> = env("TARABA_CATALOG", "./catalog").split(':').map(Into::into).collect();
+    let dirs: Vec<std::path::PathBuf> = env("TARABA_CATALOG", "./catalog")
+        .split(':')
+        .map(Into::into)
+        .collect();
     let opt = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
     let state = Arc::new(AppState {
         db: Mutex::new(open_db(&data_dir.join("taraba.db").to_string_lossy())),

@@ -33,16 +33,24 @@ pub struct Container {
     #[serde(default = "default_cpu")]
     pub cpu_milli: u32,
 }
-fn default_mem() -> u32 { 512 }
-fn default_cpu() -> u32 { 500 }
+fn default_mem() -> u32 {
+    512
+}
+fn default_cpu() -> u32 {
+    500
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct YunoHostRef {
     pub app_id: String,
 }
 
-fn default_svc_mem() -> u32 { 256 }
-fn default_svc_cpu() -> u32 { 250 }
+fn default_svc_mem() -> u32 {
+    256
+}
+fn default_svc_cpu() -> u32 {
+    250
+}
 
 /// A button defined by the package: runs a fixed command (argv, no shell) in a container of the instance.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -142,23 +150,51 @@ impl Manifest {
         m.container.validate()?;
         for v in &m.variants {
             valid_id(&v.id)?;
-            if v.slots == 0 { return Err(CoreError::Manifest("variant slots must be >= 1".into())); }
-            if let Some(i) = &v.image { valid_image(i)?; }
+            if v.slots == 0 {
+                return Err(CoreError::Manifest("variant slots must be >= 1".into()));
+            }
+            if let Some(i) = &v.image {
+                valid_image(i)?;
+            }
         }
-        for t in &m.versions { valid_tag(t)?; }
+        for t in &m.versions {
+            valid_tag(t)?;
+        }
         m.validate_services_and_tokens()?;
         let mut ids = std::collections::BTreeSet::new();
         for a in &m.actions {
             valid_id(&a.id)?;
-            if !ids.insert(a.id.clone()) { return Err(CoreError::Manifest(format!("duplicate action {}", a.id))); }
-            if a.label.is_empty() || a.label.len() > 40 { return Err(CoreError::Manifest("action label must be 1..40 chars".into())); }
-            if a.cmd.is_empty() || a.cmd.len() > 16 || a.cmd.iter().any(|x| x.is_empty() || x.len() > 512 || x.contains('\0')) {
-                return Err(CoreError::Manifest("action cmd must be 1..16 non-empty arguments".into()));
+            if !ids.insert(a.id.clone()) {
+                return Err(CoreError::Manifest(format!("duplicate action {}", a.id)));
+            }
+            if a.label.is_empty() || a.label.len() > 40 {
+                return Err(CoreError::Manifest(
+                    "action label must be 1..40 chars".into(),
+                ));
+            }
+            if a.cmd.is_empty()
+                || a.cmd.len() > 16
+                || a.cmd
+                    .iter()
+                    .any(|x| x.is_empty() || x.len() > 512 || x.contains('\0'))
+            {
+                return Err(CoreError::Manifest(
+                    "action cmd must be 1..16 non-empty arguments".into(),
+                ));
             }
             if !a.service.is_empty() {
                 valid_id(&a.service)?;
-                let known = m.services.iter().chain(m.variants.iter().flat_map(|v| v.services.iter())).any(|s| s.name == a.service);
-                if !known { return Err(CoreError::Manifest(format!("action {} refers to unknown service {}", a.id, a.service))); }
+                let known = m
+                    .services
+                    .iter()
+                    .chain(m.variants.iter().flat_map(|v| v.services.iter()))
+                    .any(|s| s.name == a.service);
+                if !known {
+                    return Err(CoreError::Manifest(format!(
+                        "action {} refers to unknown service {}",
+                        a.id, a.service
+                    )));
+                }
             }
         }
         Ok(m)
@@ -166,26 +202,46 @@ impl Manifest {
 
     /// Services must be sane and every `${…}` token must refer to something declared.
     pub fn validate_services_and_tokens(&self) -> Result<(), CoreError> {
-        for g in &self.generate { valid_env_name(g)?; }
+        for g in &self.generate {
+            valid_env_name(g)?;
+        }
         let mut all: Vec<&Service> = self.services.iter().collect();
-        for v in &self.variants { all.extend(v.services.iter()); }
+        for v in &self.variants {
+            all.extend(v.services.iter());
+        }
         let mut names = std::collections::BTreeSet::new();
         for sv in &all {
             valid_id(&sv.name)?;
             if !names.insert(sv.name.clone()) {
-                return Err(CoreError::Manifest(format!("duplicate service {}", sv.name)));
+                return Err(CoreError::Manifest(format!(
+                    "duplicate service {}",
+                    sv.name
+                )));
             }
             valid_image(&sv.image)?;
             check_env(&sv.env)?;
             check_volumes(&sv.volumes)?;
         }
-        let secrets: BTreeMap<String, String> = self.generate.iter().map(|g| (g.clone(), "x".into())).collect();
+        let secrets: BTreeMap<String, String> = self
+            .generate
+            .iter()
+            .map(|g| (g.clone(), "x".into()))
+            .collect();
         let svc: Vec<String> = names.into_iter().collect();
-        let ctx = ExpandCtx { app: &self.id, public_host: "h.example", secrets: &secrets, services: &svc };
+        let ctx = ExpandCtx {
+            app: &self.id,
+            public_host: "h.example",
+            secrets: &secrets,
+            services: &svc,
+        };
         let mut envs: Vec<&BTreeMap<String, String>> = vec![&self.container.env];
         envs.extend(all.iter().map(|x| &x.env));
         envs.extend(self.variants.iter().map(|v| &v.env));
-        for e in envs { for v in e.values() { expand(v, &ctx)?; } }
+        for e in envs {
+            for v in e.values() {
+                expand(v, &ctx)?;
+            }
+        }
         Ok(())
     }
 
@@ -200,13 +256,22 @@ impl Manifest {
             services: self.services.clone(),
         };
         if !variant.is_empty() {
-            let v = self.variants.iter().find(|v| v.id == variant)
+            let v = self
+                .variants
+                .iter()
+                .find(|v| v.id == variant)
                 .ok_or_else(|| CoreError::Manifest(format!("unknown variant {variant}")))?;
             r.slots = v.slots;
-            if let Some(i) = &v.image { r.image = i.clone(); }
+            if let Some(i) = &v.image {
+                r.image = i.clone();
+            }
             r.env.extend(v.env.clone());
-            if let Some(m) = v.memory_mb { r.memory_mb = m; }
-            if let Some(c) = v.cpu_milli { r.cpu_milli = c; }
+            if let Some(m) = v.memory_mb {
+                r.memory_mb = m;
+            }
+            if let Some(c) = v.cpu_milli {
+                r.cpu_milli = c;
+            }
             r.services.extend(v.services.clone());
         }
         if !version.is_empty() {
@@ -225,28 +290,42 @@ impl Container {
         valid_image(&self.image)?;
         check_env(&self.env)?;
         check_volumes(&self.volumes)?;
-        if self.port == 0 { return Err(CoreError::Manifest("port is 0".into())); }
+        if self.port == 0 {
+            return Err(CoreError::Manifest("port is 0".into()));
+        }
         Ok(())
     }
 }
 
 fn valid_env_name(k: &str) -> Result<(), CoreError> {
-    let ok = !k.is_empty() && k.len() <= 100 && !k.starts_with(|c: char| c.is_ascii_digit())
+    let ok = !k.is_empty()
+        && k.len() <= 100
+        && !k.starts_with(|c: char| c.is_ascii_digit())
         && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    if ok { Ok(()) } else { Err(CoreError::Manifest(format!("bad env/secret name {k:?}"))) }
+    if ok {
+        Ok(())
+    } else {
+        Err(CoreError::Manifest(format!("bad env/secret name {k:?}")))
+    }
 }
 
 pub fn check_env(env: &BTreeMap<String, String>) -> Result<(), CoreError> {
     for (k, v) in env {
         valid_env_name(k)?;
-        if v.contains(['\n', '\r', '\0']) { return Err(CoreError::Manifest(format!("bad env value for {k}"))); }
+        if v.contains(['\n', '\r', '\0']) {
+            return Err(CoreError::Manifest(format!("bad env value for {k}")));
+        }
     }
     Ok(())
 }
 
 pub fn check_volumes(vols: &[String]) -> Result<(), CoreError> {
     for p in vols {
-        if !p.starts_with('/') || p.contains("..") || p.contains(':') || p.contains(char::is_whitespace) {
+        if !p.starts_with('/')
+            || p.contains("..")
+            || p.contains(':')
+            || p.contains(char::is_whitespace)
+        {
             return Err(CoreError::Manifest(format!("bad volume path {p}")));
         }
     }
@@ -268,13 +347,18 @@ pub fn expand(v: &str, c: &ExpandCtx) -> Result<String, CoreError> {
     while let Some(i) = rest.find("${") {
         out.push_str(&rest[..i]);
         let after = &rest[i + 2..];
-        let end = after.find('}').ok_or_else(|| CoreError::Manifest(format!("unterminated token in {v:?}")))?;
+        let end = after
+            .find('}')
+            .ok_or_else(|| CoreError::Manifest(format!("unterminated token in {v:?}")))?;
         let tok = &after[..end];
         let val = match tok.split_once(':') {
             None if tok == "public_host" => c.public_host.to_string(),
             None if tok == "public_url" => format!("https://{}", c.public_host),
-            Some(("secret", n)) => c.secrets.get(n)
-                .ok_or_else(|| CoreError::Manifest(format!("undeclared secret {n}")))?.clone(),
+            Some(("secret", n)) => c
+                .secrets
+                .get(n)
+                .ok_or_else(|| CoreError::Manifest(format!("undeclared secret {n}")))?
+                .clone(),
             Some(("host", n)) if c.services.iter().any(|s| s == n) => format!("{}-{}", c.app, n),
             _ => return Err(CoreError::Manifest(format!("unknown token ${{{tok}}}"))),
         };
@@ -290,14 +374,26 @@ pub fn valid_image(s: &str) -> Result<(), CoreError> {
     let ok = !s.is_empty()
         && s.len() <= 200
         && !s.starts_with(['-', '/', '.'])
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || "./:_@-".contains(c));
-    if ok { Ok(()) } else { Err(CoreError::Manifest(format!("bad image reference {s:?}"))) }
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "./:_@-".contains(c));
+    if ok {
+        Ok(())
+    } else {
+        Err(CoreError::Manifest(format!("bad image reference {s:?}")))
+    }
 }
 
 pub fn valid_tag(s: &str) -> Result<(), CoreError> {
-    let ok = !s.is_empty() && s.len() <= 128 && !s.starts_with(['-', '.'])
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
-    if ok { Ok(()) } else { Err(CoreError::Manifest(format!("bad tag {s:?}"))) }
+    let ok = !s.is_empty()
+        && s.len() <= 128
+        && !s.starts_with(['-', '.'])
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    if ok {
+        Ok(())
+    } else {
+        Err(CoreError::Manifest(format!("bad tag {s:?}")))
+    }
 }
 
 /// Replace (or add) the tag of an image reference.
@@ -317,11 +413,19 @@ pub fn valid_domain(d: &str) -> Result<(), CoreError> {
     let ok = d.len() <= 253
         && labels.len() >= 2
         && labels.iter().all(|l| {
-            !l.is_empty() && l.len() <= 63 && !l.starts_with('-') && !l.ends_with('-')
-                && l.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            !l.is_empty()
+                && l.len() <= 63
+                && !l.starts_with('-')
+                && !l.ends_with('-')
+                && l.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         })
         && !labels.last().unwrap().chars().all(|c| c.is_ascii_digit());
-    if ok { Ok(()) } else { Err(CoreError::BadId(d.to_string())) }
+    if ok {
+        Ok(())
+    } else {
+        Err(CoreError::BadId(d.to_string()))
+    }
 }
 
 /// Lowercase letters, digits and '-', 1..=40 chars, not starting/ending with '-'.
@@ -330,8 +434,13 @@ pub fn valid_id(s: &str) -> Result<(), CoreError> {
         && s.len() <= 40
         && !s.starts_with('-')
         && !s.ends_with('-')
-        && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-    if ok { Ok(()) } else { Err(CoreError::BadId(s.to_string())) }
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if ok {
+        Ok(())
+    } else {
+        Err(CoreError::BadId(s.to_string()))
+    }
 }
 
 pub mod compose;
@@ -350,7 +459,11 @@ pub fn boosted(base: u32, boost: u32) -> u32 {
 
 pub fn check_slots(total: u32, used: u32, need: u32) -> Result<(), CoreError> {
     let free = total.saturating_sub(used);
-    if need > free { Err(CoreError::NoSlots { need, free }) } else { Ok(()) }
+    if need > free {
+        Err(CoreError::NoSlots { need, free })
+    } else {
+        Ok(())
+    }
 }
 
 /// Join `rel` to `root` refusing absolute paths and `..` components.
@@ -396,7 +509,10 @@ mod tests {
     #[test]
     fn paths() {
         let r = Path::new("/data/i1");
-        assert_eq!(safe_join(r, "a/b.txt").unwrap(), Path::new("/data/i1/a/b.txt"));
+        assert_eq!(
+            safe_join(r, "a/b.txt").unwrap(),
+            Path::new("/data/i1/a/b.txt")
+        );
         assert_eq!(safe_join(r, "../x"), Err(CoreError::PathEscape));
         assert_eq!(safe_join(r, "/etc/passwd"), Err(CoreError::PathEscape));
     }
@@ -407,15 +523,29 @@ mod tests {
         for bad in ["--privileged", "-v", "a b", "x;rm", "", "/abs", "a$(x)"] {
             assert!(valid_image(bad).is_err(), "{bad}");
         }
-        assert_eq!(image_with_tag("docker.io/x/y:latest", "1.2"), "docker.io/x/y:1.2");
-        assert_eq!(image_with_tag("localhost:5000/y", "2"), "localhost:5000/y:2");
+        assert_eq!(
+            image_with_tag("docker.io/x/y:latest", "1.2"),
+            "docker.io/x/y:1.2"
+        );
+        assert_eq!(
+            image_with_tag("localhost:5000/y", "2"),
+            "localhost:5000/y:2"
+        );
         assert_eq!(image_with_tag("y@sha256:ab", "3"), "y:3");
     }
 
     #[test]
     fn domains() {
         assert!(valid_domain("cloud.example.org").is_ok());
-        for bad in ["localhost", "a..b", "-a.org", "A.org", "a.org/x", "1.2.3.4", "a b.org"] {
+        for bad in [
+            "localhost",
+            "a..b",
+            "-a.org",
+            "A.org",
+            "a.org/x",
+            "1.2.3.4",
+            "a b.org",
+        ] {
             assert!(valid_domain(bad).is_err(), "{bad}");
         }
     }
@@ -437,7 +567,9 @@ mod tests {
     fn manifest_rejects_injection() {
         let bad = "id='x'\nname='x'\ncategory='c'\ndescription='d'\nlicense='l'\nslots=1\n[container]\nimage='--privileged'\nport=80\n";
         assert!(Manifest::parse(bad).is_err());
-        let bad_vol = bad.replace("--privileged", "ok").replace("port=80", "port=80\nvolumes=['/a:/b']");
+        let bad_vol = bad
+            .replace("--privileged", "ok")
+            .replace("port=80", "port=80\nvolumes=['/a:/b']");
         assert!(Manifest::parse(&bad_vol).is_err());
     }
 
@@ -445,10 +577,27 @@ mod tests {
     fn token_expansion() {
         let secrets = BTreeMap::from([("DB".to_string(), "s3".to_string())]);
         let svc = vec!["db".to_string()];
-        let c = ExpandCtx { app: "wp", public_host: "wp.u.example.org", secrets: &secrets, services: &svc };
-        assert_eq!(expand("postgres://u:${secret:DB}@${host:db}/x", &c).unwrap(), "postgres://u:s3@wp-db/x");
-        assert_eq!(expand("${public_url}", &c).unwrap(), "https://wp.u.example.org");
-        for bad in ["${secret:NOPE}", "${host:cache}", "${env:HOME}", "${public_host", "${}"] {
+        let c = ExpandCtx {
+            app: "wp",
+            public_host: "wp.u.example.org",
+            secrets: &secrets,
+            services: &svc,
+        };
+        assert_eq!(
+            expand("postgres://u:${secret:DB}@${host:db}/x", &c).unwrap(),
+            "postgres://u:s3@wp-db/x"
+        );
+        assert_eq!(
+            expand("${public_url}", &c).unwrap(),
+            "https://wp.u.example.org"
+        );
+        for bad in [
+            "${secret:NOPE}",
+            "${host:cache}",
+            "${env:HOME}",
+            "${public_host",
+            "${}",
+        ] {
             assert!(expand(bad, &c).is_err(), "{bad}");
         }
         assert_eq!(expand("no tokens $5", &c).unwrap(), "no tokens $5");
@@ -464,7 +613,9 @@ mod tests {
         assert!(Manifest::parse(&undeclared).is_err());
         let evil = format!("{base}[[services]]\nname='db'\nimage='--privileged'\n");
         assert!(Manifest::parse(&evil).is_err());
-        let dup = format!("{base}[[services]]\nname='db'\nimage='a/b'\n[[services]]\nname='db'\nimage='a/c'\n");
+        let dup = format!(
+            "{base}[[services]]\nname='db'\nimage='a/b'\n[[services]]\nname='db'\nimage='a/c'\n"
+        );
         assert!(Manifest::parse(&dup).is_err());
     }
 
@@ -482,10 +633,20 @@ mod action_tests {
     const BASE: &str = "id='a'\nname='A'\ncategory='x'\ndescription='d'\nlicense='MIT'\nslots=1\n[container]\nimage='docker.io/x/y:1'\nport=80\nvolumes=['/data']\n";
     #[test]
     fn actions_are_validated() {
-        let ok = format!("{BASE}[[actions]]\nid='reindex'\nlabel='Reindex'\ncmd=['app','reindex','--all']\n");
+        let ok = format!(
+            "{BASE}[[actions]]\nid='reindex'\nlabel='Reindex'\ncmd=['app','reindex','--all']\n"
+        );
         assert_eq!(Manifest::parse(&ok).unwrap().actions.len(), 1);
-        for bad in ["id='x'\nlabel='L'\ncmd=[]", "id='x'\nlabel=''\ncmd=['a']", "id='x'\nlabel='L'\ncmd=['a']\nservice='nope'", "id='X y'\nlabel='L'\ncmd=['a']"] {
-            assert!(Manifest::parse(&format!("{BASE}[[actions]]\n{bad}\n")).is_err(), "{bad}");
+        for bad in [
+            "id='x'\nlabel='L'\ncmd=[]",
+            "id='x'\nlabel=''\ncmd=['a']",
+            "id='x'\nlabel='L'\ncmd=['a']\nservice='nope'",
+            "id='X y'\nlabel='L'\ncmd=['a']",
+        ] {
+            assert!(
+                Manifest::parse(&format!("{BASE}[[actions]]\n{bad}\n")).is_err(),
+                "{bad}"
+            );
         }
         let dup = format!("{BASE}[[actions]]\nid='x'\nlabel='L'\ncmd=['a']\n[[actions]]\nid='x'\nlabel='M'\ncmd=['b']\n");
         assert!(Manifest::parse(&dup).is_err());

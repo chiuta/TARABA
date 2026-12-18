@@ -25,18 +25,30 @@ Mediu: TARABA_URL (implicit http://127.0.0.1:8480), TARABA_TOKEN
   mcp                                      server MCP pe stdio, pentru agenți AI (vezi README)
 ";
 
-struct Cli { base: String, token: String }
+struct Cli {
+    base: String,
+    token: String,
+}
 
 impl Cli {
     fn req(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value, String> {
         let url = format!("{}/api{}", self.base.trim_end_matches('/'), path);
         let mut r = ureq::request(method, &url);
-        if !self.token.is_empty() { r = r.set("Authorization", &format!("Bearer {}", self.token)); }
-        let res = match body { Some(b) => r.send_json(b), None => r.call() };
+        if !self.token.is_empty() {
+            r = r.set("Authorization", &format!("Bearer {}", self.token));
+        }
+        let res = match body {
+            Some(b) => r.send_json(b),
+            None => r.call(),
+        };
         match res {
             Ok(x) => x.into_json::<Value>().map_err(|e| e.to_string()),
             Err(ureq::Error::Status(code, x)) => {
-                let m = x.into_json::<Value>().ok().and_then(|v| v["error"].as_str().map(String::from)).unwrap_or_default();
+                let m = x
+                    .into_json::<Value>()
+                    .ok()
+                    .and_then(|v| v["error"].as_str().map(String::from))
+                    .unwrap_or_default();
                 Err(format!("HTTP {code}: {m}"))
             }
             Err(e) => Err(e.to_string()),
@@ -45,10 +57,15 @@ impl Cli {
 
     /// Accept an instance id or its app name (e.g. `vaultwarden`).
     fn id(&self, who: &str) -> Result<i64, String> {
-        if let Ok(n) = who.parse::<i64>() { return Ok(n); }
+        if let Ok(n) = who.parse::<i64>() {
+            return Ok(n);
+        }
         let list = self.req("GET", "/instances", None)?;
-        list.as_array().into_iter().flatten()
-            .find(|i| i["app"] == who).and_then(|i| i["id"].as_i64())
+        list.as_array()
+            .into_iter()
+            .flatten()
+            .find(|i| i["app"] == who)
+            .and_then(|i| i["id"].as_i64())
             .ok_or_else(|| format!("nu există instanța „{who}”"))
     }
 }
@@ -58,18 +75,53 @@ impl Cli {
 fn mcp(c: &Cli) -> Result<(), String> {
     use std::io::{BufRead, Write};
     let allow_exec = std::env::var("TARABA_MCP_ALLOW_EXEC").as_deref() == Ok("1");
-    let obj = |props: Value, req: &[&str]| json!({"type":"object","properties":props,"required":req});
+    let obj =
+        |props: Value, req: &[&str]| json!({"type":"object","properties":props,"required":req});
     let inst = json!({"instance":{"type":"string","description":"instance id or app name"}});
     let mut tools = vec![
         ("list_catalog", "List installable apps", obj(json!({}), &[])),
-        ("list_instances", "List installed instances and their status", obj(json!({}), &[])),
-        ("install", "Install an app from the catalog", obj(json!({"app":{"type":"string"},"variant":{"type":"string"}}), &["app"])),
-        ("start", "Start an instance", obj(inst.clone(), &["instance"])),
+        (
+            "list_instances",
+            "List installed instances and their status",
+            obj(json!({}), &[]),
+        ),
+        (
+            "install",
+            "Install an app from the catalog",
+            obj(
+                json!({"app":{"type":"string"},"variant":{"type":"string"}}),
+                &["app"],
+            ),
+        ),
+        (
+            "start",
+            "Start an instance",
+            obj(inst.clone(), &["instance"]),
+        ),
         ("stop", "Stop an instance", obj(inst.clone(), &["instance"])),
-        ("restart", "Restart an instance", obj(inst.clone(), &["instance"])),
-        ("logs", "Last log lines of an instance", obj(json!({"instance":{"type":"string"},"service":{"type":"string"}}), &["instance"])),
-        ("backup", "Create a backup of an instance", obj(inst.clone(), &["instance"])),
-        ("update", "Update to the newest images (backs up first, rolls back on failure)", obj(inst.clone(), &["instance"])),
+        (
+            "restart",
+            "Restart an instance",
+            obj(inst.clone(), &["instance"]),
+        ),
+        (
+            "logs",
+            "Last log lines of an instance",
+            obj(
+                json!({"instance":{"type":"string"},"service":{"type":"string"}}),
+                &["instance"],
+            ),
+        ),
+        (
+            "backup",
+            "Create a backup of an instance",
+            obj(inst.clone(), &["instance"]),
+        ),
+        (
+            "update",
+            "Update to the newest images (backs up first, rolls back on failure)",
+            obj(inst.clone(), &["instance"]),
+        ),
     ];
     if allow_exec {
         tools.push(("exec", "Run a command (argv, no shell) in an instance container",
@@ -82,19 +134,28 @@ fn mcp(c: &Cli) -> Result<(), String> {
             "list_instances" => c.req("GET", "/instances", None),
             "install" => {
                 let mut b = json!({"app": a["app"]});
-                if let Some(v) = a["variant"].as_str() { b["variant"] = json!(v); }
+                if let Some(v) = a["variant"].as_str() {
+                    b["variant"] = json!(v);
+                }
                 c.req("POST", "/instances", Some(b))
             }
-            "start" | "stop" | "restart" => c.req("POST", &format!("/instances/{}/{name}", who()?), None),
+            "start" | "stop" | "restart" => {
+                c.req("POST", &format!("/instances/{}/{name}", who()?), None)
+            }
             "logs" => {
-                let q = a["service"].as_str().map(|s| format!("?service={s}")).unwrap_or_default();
+                let q = a["service"]
+                    .as_str()
+                    .map(|s| format!("?service={s}"))
+                    .unwrap_or_default();
                 c.req("GET", &format!("/instances/{}/logs{q}", who()?), None)
             }
             "backup" => c.req("POST", &format!("/instances/{}/backup", who()?), None),
             "update" => c.req("POST", &format!("/instances/{}/update", who()?), None),
             "exec" if allow_exec => {
                 let mut b = json!({"cmd": a["cmd"]});
-                if let Some(s) = a["service"].as_str() { b["service"] = json!(s); }
+                if let Some(s) = a["service"].as_str() {
+                    b["service"] = json!(s);
+                }
                 c.req("POST", &format!("/instances/{}/exec", who()?), Some(b))
             }
             _ => Err(format!("unknown tool {name}")),
@@ -103,18 +164,30 @@ fn mcp(c: &Cli) -> Result<(), String> {
     let out = std::io::stdout();
     for line in std::io::stdin().lock().lines() {
         let line = line.map_err(|e| e.to_string())?;
-        if line.trim().is_empty() { continue; }
-        let Ok(m) = serde_json::from_str::<Value>(&line) else { continue };
-        let Some(id) = m.get("id").cloned() else { continue }; // notifications get no reply
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Ok(m) = serde_json::from_str::<Value>(&line) else {
+            continue;
+        };
+        let Some(id) = m.get("id").cloned() else {
+            continue;
+        }; // notifications get no reply
         let reply = match m["method"].as_str().unwrap_or("") {
-            "initialize" => json!({"protocolVersion": m["params"]["protocolVersion"].as_str().unwrap_or("2025-03-26"),
-                "capabilities":{"tools":{}}, "serverInfo":{"name":"taraba","version":"0.1.0"}}),
+            "initialize" => {
+                json!({"protocolVersion": m["params"]["protocolVersion"].as_str().unwrap_or("2025-03-26"),
+                "capabilities":{"tools":{}}, "serverInfo":{"name":"taraba","version":"0.1.0"}})
+            }
             "ping" => json!({}),
-            "tools/list" => json!({"tools": tools.iter().map(|(n,d,s)| json!({"name":n,"description":d,"inputSchema":s})).collect::<Vec<_>>()}),
+            "tools/list" => {
+                json!({"tools": tools.iter().map(|(n,d,s)| json!({"name":n,"description":d,"inputSchema":s})).collect::<Vec<_>>()})
+            }
             "tools/call" => {
                 let name = m["params"]["name"].as_str().unwrap_or("");
                 match call(name, &m["params"]["arguments"]) {
-                    Ok(v) => json!({"content":[{"type":"text","text": serde_json::to_string_pretty(&v).unwrap_or_default()}]}),
+                    Ok(v) => {
+                        json!({"content":[{"type":"text","text": serde_json::to_string_pretty(&v).unwrap_or_default()}]})
+                    }
                     Err(e) => json!({"isError":true,"content":[{"type":"text","text":e}]}),
                 }
             }
@@ -124,13 +197,20 @@ fn mcp(c: &Cli) -> Result<(), String> {
                 continue;
             }
         };
-        writeln!(out.lock(), "{}", json!({"jsonrpc":"2.0","id":id,"result":reply})).ok();
+        writeln!(
+            out.lock(),
+            "{}",
+            json!({"jsonrpc":"2.0","id":id,"result":reply})
+        )
+        .ok();
         out.lock().flush().ok();
     }
     Ok(())
 }
 
-fn print(v: &Value) { println!("{}", serde_json::to_string_pretty(v).unwrap_or_default()); }
+fn print(v: &Value) {
+    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+}
 
 fn run(args: &[String]) -> Result<(), String> {
     let c = Cli {
@@ -138,66 +218,162 @@ fn run(args: &[String]) -> Result<(), String> {
         token: std::env::var("TARABA_TOKEN").unwrap_or_default(),
     };
     let a: Vec<&str> = args.iter().map(String::as_str).collect();
-    let need = |n: usize| if a.len() > n { Ok(()) } else { Err(format!("lipsesc argumente\n\n{HELP}")) };
+    let need = |n: usize| {
+        if a.len() > n {
+            Ok(())
+        } else {
+            Err(format!("lipsesc argumente\n\n{HELP}"))
+        }
+    };
     match a.first().copied() {
         None | Some("help" | "-h" | "--help") => print!("{HELP}"),
         Some("login") => {
             need(2)?;
             let mut b = json!({"name": a[1], "password": a[2]});
-            if let Some(t) = a.get(3) { b["totp"] = json!(t); }
-            println!("{}", c.req("POST", "/auth/login", Some(b))?["token"].as_str().unwrap_or(""));
+            if let Some(t) = a.get(3) {
+                b["totp"] = json!(t);
+            }
+            println!(
+                "{}",
+                c.req("POST", "/auth/login", Some(b))?["token"]
+                    .as_str()
+                    .unwrap_or("")
+            );
         }
-        Some("catalog") => for m in c.req("GET", "/catalog", None)?.as_array().into_iter().flatten() {
-            println!("{:<16} {:<14} {} sloturi  {}", m["id"].as_str().unwrap_or(""), m["category"].as_str().unwrap_or(""),
-                m["slots"], m["name"].as_str().unwrap_or(""));
-        },
-        Some("list") => for i in c.req("GET", "/instances", None)?.as_array().into_iter().flatten() {
-            println!("{:<4} {:<16} {:<10} boost {}  {}", i["id"], i["app"].as_str().unwrap_or(""),
-                i["status"].as_str().unwrap_or(""), i["boost"], i["url"].as_str().unwrap_or(""));
-        },
+        Some("catalog") => {
+            for m in c
+                .req("GET", "/catalog", None)?
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                println!(
+                    "{:<16} {:<14} {} sloturi  {}",
+                    m["id"].as_str().unwrap_or(""),
+                    m["category"].as_str().unwrap_or(""),
+                    m["slots"],
+                    m["name"].as_str().unwrap_or("")
+                );
+            }
+        }
+        Some("list") => {
+            for i in c
+                .req("GET", "/instances", None)?
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                println!(
+                    "{:<4} {:<16} {:<10} boost {}  {}",
+                    i["id"],
+                    i["app"].as_str().unwrap_or(""),
+                    i["status"].as_str().unwrap_or(""),
+                    i["boost"],
+                    i["url"].as_str().unwrap_or("")
+                );
+            }
+        }
         Some("mcp") => return mcp(&c),
         Some("system") => print(&c.req("GET", "/system", None)?),
         Some("install") => {
             need(1)?;
             let mut b = json!({"app": a[1]});
-            if let Some(p) = a.iter().position(|x| *x == "--variant") { b["variant"] = json!(a.get(p + 1).ok_or("--variant cere o valoare")?); }
+            if let Some(p) = a.iter().position(|x| *x == "--variant") {
+                b["variant"] = json!(a.get(p + 1).ok_or("--variant cere o valoare")?);
+            }
             print(&c.req("POST", "/instances", Some(b))?);
         }
-        Some(act @ ("start" | "stop" | "restart")) => { need(1)?; print(&c.req("POST", &format!("/instances/{}/{act}", c.id(a[1])?), None)?); }
-        Some("delete") => { need(1)?; print(&c.req("DELETE", &format!("/instances/{}", c.id(a[1])?), None)?); }
+        Some(act @ ("start" | "stop" | "restart")) => {
+            need(1)?;
+            print(&c.req("POST", &format!("/instances/{}/{act}", c.id(a[1])?), None)?);
+        }
+        Some("delete") => {
+            need(1)?;
+            print(&c.req("DELETE", &format!("/instances/{}", c.id(a[1])?), None)?);
+        }
         Some("logs") => {
             need(1)?;
-            let q = a.get(2).map(|s| format!("?service={s}")).unwrap_or_default();
-            println!("{}", c.req("GET", &format!("/instances/{}/logs{q}", c.id(a[1])?), None)?["logs"].as_str().unwrap_or(""));
+            let q = a
+                .get(2)
+                .map(|s| format!("?service={s}"))
+                .unwrap_or_default();
+            println!(
+                "{}",
+                c.req("GET", &format!("/instances/{}/logs{q}", c.id(a[1])?), None)?["logs"]
+                    .as_str()
+                    .unwrap_or("")
+            );
         }
-        Some("backup") => { need(1)?; print(&c.req("POST", &format!("/instances/{}/backup", c.id(a[1])?), None)?); }
-        Some("backups") => { need(1)?; print(&c.req("GET", &format!("/instances/{}/backups", c.id(a[1])?), None)?); }
-        Some("restore") => { need(2)?; print(&c.req("POST", &format!("/instances/{}/restore", c.id(a[1])?), Some(json!({"file": a[2]})))?); }
-        Some("update") => { need(1)?; print(&c.req("POST", &format!("/instances/{}/update", c.id(a[1])?), None)?); }
+        Some("backup") => {
+            need(1)?;
+            print(&c.req("POST", &format!("/instances/{}/backup", c.id(a[1])?), None)?);
+        }
+        Some("backups") => {
+            need(1)?;
+            print(&c.req("GET", &format!("/instances/{}/backups", c.id(a[1])?), None)?);
+        }
+        Some("restore") => {
+            need(2)?;
+            print(&c.req(
+                "POST",
+                &format!("/instances/{}/restore", c.id(a[1])?),
+                Some(json!({"file": a[2]})),
+            )?);
+        }
+        Some("update") => {
+            need(1)?;
+            print(&c.req("POST", &format!("/instances/{}/update", c.id(a[1])?), None)?);
+        }
         Some("schedule") => {
             need(2)?;
             let h: u32 = a[2].parse().map_err(|_| "ore: număr întreg")?;
-            let k: u32 = a.get(3).map(|x| x.parse().map_err(|_| "păstrează: număr întreg")).transpose()?.unwrap_or(7);
-            print(&c.req("POST", &format!("/instances/{}/schedule", c.id(a[1])?), Some(json!({"every_hours": h, "keep": k})))?);
+            let k: u32 = a
+                .get(3)
+                .map(|x| x.parse().map_err(|_| "păstrează: număr întreg"))
+                .transpose()?
+                .unwrap_or(7);
+            print(&c.req(
+                "POST",
+                &format!("/instances/{}/schedule", c.id(a[1])?),
+                Some(json!({"every_hours": h, "keep": k})),
+            )?);
         }
         Some("exec") => {
             need(1)?;
-            let sep = a.iter().position(|x| *x == "--").ok_or("sintaxa: exec <instanță> [--service S] -- <comandă...>")?;
+            let sep = a
+                .iter()
+                .position(|x| *x == "--")
+                .ok_or("sintaxa: exec <instanță> [--service S] -- <comandă...>")?;
             let mut b = json!({"cmd": &a[sep + 1..]});
-            if let Some(p) = a[..sep].iter().position(|x| *x == "--service") { b["service"] = json!(a.get(p + 1).ok_or("--service cere o valoare")?); }
+            if let Some(p) = a[..sep].iter().position(|x| *x == "--service") {
+                b["service"] = json!(a.get(p + 1).ok_or("--service cere o valoare")?);
+            }
             let r = c.req("POST", &format!("/instances/{}/exec", c.id(a[1])?), Some(b))?;
             print!("{}", r["output"].as_str().unwrap_or(""));
-            if r["exit"] != 0 { exit(r["exit"].as_i64().unwrap_or(1).clamp(1, 255) as i32); }
+            if r["exit"] != 0 {
+                exit(r["exit"].as_i64().unwrap_or(1).clamp(1, 255) as i32);
+            }
         }
         Some("tokens") => print(&c.req("GET", "/tokens", None)?),
         Some("token-new") => {
             need(1)?;
-            let days: u32 = a.get(3).map(|x| x.parse().map_err(|_| "zile: număr întreg")).transpose()?.unwrap_or(0);
-            let r = c.req("POST", "/tokens", Some(json!({"name": a[1], "scope": a.get(2).unwrap_or(&"full"), "days": days})))?;
+            let days: u32 = a
+                .get(3)
+                .map(|x| x.parse().map_err(|_| "zile: număr întreg"))
+                .transpose()?
+                .unwrap_or(0);
+            let r = c.req(
+                "POST",
+                "/tokens",
+                Some(json!({"name": a[1], "scope": a.get(2).unwrap_or(&"full"), "days": days})),
+            )?;
             println!("{}", r["token"].as_str().unwrap_or(""));
             eprintln!("Păstrează tokenul: nu se mai poate afișa.");
         }
-        Some("token-del") => { need(1)?; print(&c.req("DELETE", &format!("/tokens/{}", a[1]), None)?); }
+        Some("token-del") => {
+            need(1)?;
+            print(&c.req("DELETE", &format!("/tokens/{}", a[1]), None)?);
+        }
         Some(x) => return Err(format!("comandă necunoscută: {x}\n\n{HELP}")),
     }
     Ok(())
@@ -205,5 +381,8 @@ fn run(args: &[String]) -> Result<(), String> {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let Err(e) = run(&args) { eprintln!("eroare: {e}"); exit(1); }
+    if let Err(e) = run(&args) {
+        eprintln!("eroare: {e}");
+        exit(1);
+    }
 }
