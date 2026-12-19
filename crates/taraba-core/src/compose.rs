@@ -4,8 +4,8 @@
 //! Host bind mounts, privileged mode, extra capabilities, devices, host networking and `build:` are refused.
 
 use crate::{valid_id, Container, CoreError, Manifest, Service};
-use serde_yaml::Value;
 use std::collections::BTreeMap;
+use yaml_serde::Value;
 
 #[derive(Debug)]
 pub struct ComposeImport {
@@ -279,7 +279,7 @@ pub fn from_compose(
 ) -> Result<ComposeImport, CoreError> {
     valid_id(id)?;
     let root: Value =
-        serde_yaml::from_str(yaml).map_err(|e| CoreError::Manifest(format!("YAML: {e}")))?;
+        yaml_serde::from_str(yaml).map_err(|e| CoreError::Manifest(format!("YAML: {e}")))?;
     let Value::Mapping(root) = root else {
         return bad("compose file must be a mapping");
     };
