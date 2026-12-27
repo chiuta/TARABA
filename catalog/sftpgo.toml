@@ -9,6 +9,6 @@ slots = 1
 [container]
 image = "ghcr.io/drakkan/sftpgo:latest"
 port = 8080
-volumes = ["/var/lib/sftpgo"]
+volumes = ["/var/lib/sftpgo", "/srv/sftpgo"]
 memory_mb = 256
 cpu_milli = 500
