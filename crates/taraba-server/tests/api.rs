@@ -165,6 +165,8 @@ async fn lifecycle_slots_boost() {
     .await; // 2 slots
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["url"], "https://nextcloud.alexio.example.org");
+    let local = v["local_url"].as_str().unwrap();
+    assert!(local.starts_with("http://127.0.0.1:2000"), "{local}");
     let id = v["id"].as_i64().unwrap();
 
     // demo-ml needs 3 slots, only 2 free

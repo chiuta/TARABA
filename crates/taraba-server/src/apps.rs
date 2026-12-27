@@ -300,9 +300,20 @@ fn view(s: &S, u: &User, i: &Inst) -> Value {
     let port = find_app(s, u.id, &i.app_id)
         .map(|m| m.container.port)
         .unwrap_or(0);
+    // The port published by the backend on this machine. With the default domain nothing
+    // serves `app.user.localhost`, so that address is the one to open.
+    let local_url = format!("http://127.0.0.1:{}", 20000 + i.id as u16);
+    let url = if s.cfg.base_domain == "localhost" {
+        local_url.clone()
+    } else {
+        format!(
+            "https://{}",
+            instance_host(&i.app_id, &u.name, &s.cfg.base_domain)
+        )
+    };
     json!({ "id": i.id, "name": i.name, "app": i.app_id, "boost": i.boost, "status": i.status,
         "variant": i.variant, "version": i.version,
-        "url": format!("https://{}", instance_host(&i.app_id, &u.name, &s.cfg.base_domain)),
+        "url": url, "local_url": local_url,
         "internal": format!("http://{}:{}", i.app_id, port),
         "schedule": schedule_of(s, i.id), "update": update_of(s, i.id) })
 }
